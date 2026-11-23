@@ -35,7 +35,7 @@ spec:
     string(name: 'K8S_DIR', defaultValue: 'project-manager/k8s', description: 'Path to manifests inside deploy repo')
     string(name: 'GHCR_CREDENTIALS_ID', defaultValue: 'ghcr-credentials', description: 'Jenkins username/password credential for GHCR')
     string(name: 'KUBECONFIG_CREDENTIALS_ID', defaultValue: 'kubeconfig', description: 'Jenkins secret file credential for kubeconfig')
-    string(name: 'SECRETS_CREDENTIALS_ID', defaultValue: 'project-manager-secrets', description: 'Jenkins secret file credential for K8s secrets YAML')
+    string(name: 'SECRETS_FILE', defaultValue: '/root/secrets/project-manager.yaml', description: 'Path to secrets YAML on the agent/server (hostPath-mounted)')
   }
 
   environment {
@@ -47,8 +47,6 @@ spec:
     stage('Checkout') {
       steps {
         script {
-          // Job SCM must be Project-Manager only (Jenkinsfile lives here).
-          // Deploy is checked out separately using DEPLOY_REPO + the same Git credentials.
           def credsId = scm.userRemoteConfigs[0].credentialsId
 
           checkout scm
@@ -104,18 +102,17 @@ spec:
       steps {
         container('kubectl') {
           withCredentials([
-            file(credentialsId: params.KUBECONFIG_CREDENTIALS_ID, variable: 'KUBECONFIG'),
-            file(credentialsId: params.SECRETS_CREDENTIALS_ID, variable: 'SECRETS_FILE')
+            file(credentialsId: params.KUBECONFIG_CREDENTIALS_ID, variable: 'KUBECONFIG')
           ]) {
             script {
               def tag = env.GIT_COMMIT.take(7)
               sh """
                 set -e
                 test -d "${params.DEPLOY_DIR}/${params.K8S_DIR}"
-                test -f "\$SECRETS_FILE"
+                test -f "${params.SECRETS_FILE}"
 
                 kubectl apply -f ${params.DEPLOY_DIR}/${params.K8S_DIR}/namespace.yaml
-                kubectl apply -f "\$SECRETS_FILE"
+                kubectl apply -f "${params.SECRETS_FILE}"
                 kubectl apply -f ${params.DEPLOY_DIR}/${params.K8S_DIR}/configmap.yaml
                 kubectl apply -f ${params.DEPLOY_DIR}/${params.K8S_DIR}/postgres.yaml
                 kubectl apply -f ${params.DEPLOY_DIR}/${params.K8S_DIR}/rustfs.yaml
