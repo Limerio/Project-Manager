@@ -15,10 +15,17 @@ spec:
     - name: server-secrets
       mountPath: /root/secrets
       readOnly: true
+    - name: kube
+      mountPath: /root/.kube
+      readOnly: true
   volumes:
   - name: server-secrets
     hostPath:
       path: /root/secrets
+      type: DirectoryOrCreate
+  - name: kube
+    hostPath:
+      path: /root/.kube
       type: DirectoryOrCreate
 '''
     }
@@ -39,7 +46,7 @@ spec:
     DEPLOY_DIR     = 'deploy-repo'
     K8S_DIR        = 'project-manager/k8s'
     SECRETS_FILE   = '/root/secrets/project-manager.yaml'
-    KUBECONFIG     = '~/.kube/config'
+    KUBECONFIG     = '/root/.kube/config'
   }
 
   stages {
