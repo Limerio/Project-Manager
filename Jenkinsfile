@@ -37,7 +37,7 @@ spec:
   parameters {
     string(name: 'KUBE_NAMESPACE', defaultValue: 'project-manager', description: 'Kubernetes namespace')
     string(name: 'REGISTRY', defaultValue: 'ghcr.io', description: 'Container registry host')
-    string(name: 'IMAGE_OWNER', defaultValue: 'Vrylyth', description: 'Registry owner / org')
+    string(name: 'IMAGE_OWNER', defaultValue: 'vrylyth', description: 'Registry owner / org (must be lowercase for GHCR)')
     string(name: 'DEPLOY_REPO', defaultValue: 'https://github.com/Vrylyth/Deploy.git', description: 'Git URL for Kubernetes manifests')
     string(name: 'DEPLOY_BRANCH', defaultValue: 'main', description: 'Branch of the deploy repo')
     string(name: 'DEPLOY_DIR', defaultValue: 'deploy-repo', description: 'Workspace dir for deploy checkout')
