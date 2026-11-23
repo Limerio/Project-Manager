@@ -1,0 +1,11 @@
+{
+  "name": "project-manager",
+  "private": true,
+  "scripts": {
+    "dev:web": "npm --prefix frontend run dev",
+    "dev:api": "cd backend && cargo run",
+    "build:web": "npm --prefix frontend run build",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down"
+  }
+}

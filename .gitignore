@@ -1,0 +1,11 @@
+node_modules/
+dist/
+target/
+uploads/
+.env
+deploy/k8s/secret.yaml
+*.log
+.DS_Store
+frontend/dist/
+backend/target/
+./uploads/
