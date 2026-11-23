@@ -106,6 +106,7 @@ spec:
               kubectl -n ${KUBE_NAMESPACE} set image deployment/frontend \\
                 frontend=${FRONTEND_IMAGE}:${IMAGE_TAG}
 
+              kubectl -n ${KUBE_NAMESPACE} rollout restart deployment/backend deployment/frontend
               kubectl -n ${KUBE_NAMESPACE} rollout status deployment/backend --timeout=180s
               kubectl -n ${KUBE_NAMESPACE} rollout status deployment/frontend --timeout=180s
             """
