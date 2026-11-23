@@ -8,9 +8,9 @@ pipeline {
 
   environment {
     REGISTRY   = 'ghcr.io'
-    IMAGE_OWNER = 'OWNER'
-    BACKEND_IMAGE  = "${REGISTRY}/${IMAGE_OWNER}/project-manager-backend"
-    FRONTEND_IMAGE = "${REGISTRY}/${IMAGE_OWNER}/project-manager-frontend"
+    IMAGE_OWNER = 'Vrylyth'
+    BACKEND_IMAGE  = "${REGISTRY}/${Vrylyth}/project-manager-backend"
+    FRONTEND_IMAGE = "${REGISTRY}/${Vrylyth}/project-manager-frontend"
     KUBE_NAMESPACE = 'project-manager'
   }
 
