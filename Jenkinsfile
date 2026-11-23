@@ -48,8 +48,8 @@ spec:
   }
 
   environment {
-    BACKEND_IMAGE  = "${params.REGISTRY}/${params.IMAGE_OWNER}/project-manager-backend"
-    FRONTEND_IMAGE = "${params.REGISTRY}/${params.IMAGE_OWNER}/project-manager-frontend"
+    BACKEND_IMAGE  = "${params.REGISTRY}/${params.IMAGE_OWNER.toLowerCase()}/project-manager-backend"
+    FRONTEND_IMAGE = "${params.REGISTRY}/${params.IMAGE_OWNER.toLowerCase()}/project-manager-frontend"
   }
 
   stages {
@@ -144,6 +144,12 @@ spec:
           }
         }
       }
+    }
+  }
+
+  post {
+    always {
+      deleteDir()
     }
   }
 }
