@@ -29,6 +29,8 @@ spec:
     string(name: 'KUBE_NAMESPACE', defaultValue: 'project-manager', description: 'Kubernetes namespace')
     string(name: 'REGISTRY', defaultValue: 'ghcr.io', description: 'Container registry host')
     string(name: 'IMAGE_OWNER', defaultValue: 'Vrylyth', description: 'Registry owner / org')
+    string(name: 'DEPLOY_REPO', defaultValue: 'https://github.com/Vrylyth/Deploy.git', description: 'Git URL for Kubernetes manifests (must NOT be a second SCM repo on this job)')
+    string(name: 'DEPLOY_BRANCH', defaultValue: 'main', description: 'Branch of the deploy repo')
     string(name: 'DEPLOY_DIR', defaultValue: 'deploy-repo', description: 'Workspace dir for deploy checkout')
     string(name: 'K8S_DIR', defaultValue: 'project-manager/k8s', description: 'Path to manifests inside deploy repo')
     string(name: 'GHCR_CREDENTIALS_ID', defaultValue: 'ghcr-credentials', description: 'Jenkins username/password credential for GHCR')
@@ -45,30 +47,19 @@ spec:
     stage('Checkout') {
       steps {
         script {
-          def remotes = scm.userRemoteConfigs
-          if (remotes.size() < 2) {
-            error('Add Deploy as a second Repository under the job SCM (Repositories → Add Repository).')
-          }
+          // Job SCM must be Project-Manager only (Jenkinsfile lives here).
+          // Deploy is checked out separately using DEPLOY_REPO + the same Git credentials.
+          def credsId = scm.userRemoteConfigs[0].credentialsId
 
-          def app = remotes[0]
-          def deploy = remotes[1]
-
-          checkout([
-            $class: 'GitSCM',
-            branches: scm.branches,
-            userRemoteConfigs: [[
-              url: app.url,
-              credentialsId: app.credentialsId
-            ]]
-          ])
+          checkout scm
 
           dir(params.DEPLOY_DIR) {
             checkout([
               $class: 'GitSCM',
-              branches: scm.branches,
+              branches: [[name: "*/${params.DEPLOY_BRANCH}"]],
               userRemoteConfigs: [[
-                url: deploy.url,
-                credentialsId: deploy.credentialsId ?: app.credentialsId
+                url: params.DEPLOY_REPO,
+                credentialsId: credsId
               ]]
             ])
           }
