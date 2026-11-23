@@ -9,6 +9,10 @@ use uuid::Uuid;
 
 use crate::error::{AppError, AppResult};
 
+fn required_env(name: &str) -> AppResult<String> {
+    std::env::var(name).map_err(|_| AppError::Internal(format!("missing required env var {name}")))
+}
+
 #[derive(Clone)]
 pub struct ObjectStore {
     client: Client,
@@ -17,15 +21,11 @@ pub struct ObjectStore {
 
 impl ObjectStore {
     pub async fn from_env() -> AppResult<Self> {
-        let endpoint = std::env::var("RUSTFS_ENDPOINT_URL")
-            .unwrap_or_else(|_| "http://localhost:9000".into());
-        let region = std::env::var("RUSTFS_REGION");
-        let access_key = std::env::var("RUSTFS_ACCESS_KEY_ID")
-            .unwrap_or_else(|_| "rustfsadmin".into());
-        let secret_key = std::env::var("RUSTFS_SECRET_ACCESS_KEY")
-            .unwrap_or_else(|_| "rustfsadmin".into());
-        let bucket =
-            std::env::var("RUSTFS_BUCKET");
+        let endpoint = required_env("RUSTFS_ENDPOINT_URL")?;
+        let region = required_env("RUSTFS_REGION")?;
+        let access_key = required_env("RUSTFS_ACCESS_KEY_ID")?;
+        let secret_key = required_env("RUSTFS_SECRET_ACCESS_KEY")?;
+        let bucket = required_env("RUSTFS_BUCKET")?;
 
         let credentials = Credentials::new(access_key, secret_key, None, None, "rustfs");
         let shared = aws_config::defaults(BehaviorVersion::latest())
