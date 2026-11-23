@@ -35,6 +35,24 @@ async fn main() -> anyhow::Result<()> {
         std::env::var("JWT_SECRET").unwrap_or_else(|_| "dev-secret-change-me".into());
     let bind = std::env::var("BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".into());
     let origin = std::env::var("FRONTEND_ORIGIN").unwrap_or_else(|_| "http://localhost:5173".into());
+    let github_client_id = std::env::var("GITHUB_CLIENT_ID")
+        .ok()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty());
+    let github_client_secret = std::env::var("GITHUB_CLIENT_SECRET")
+        .ok()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty());
+    let github_callback_url = std::env::var("GITHUB_CALLBACK_URL").unwrap_or_else(|_| {
+        format!(
+            "{}/api/auth/github/callback",
+            origin.trim_end_matches('/')
+        )
+    });
+    let github_token = std::env::var("GITHUB_TOKEN")
+        .ok()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty());
 
     let store = ObjectStore::from_env().await?;
 
@@ -48,6 +66,12 @@ async fn main() -> anyhow::Result<()> {
     let state = AppState {
         db,
         jwt_secret,
+        frontend_origin: origin.clone(),
+        github_client_id,
+        github_client_secret,
+        github_callback_url,
+        github_token,
+        oauth_states: Arc::new(DashMap::new()),
         store,
         hubs: Arc::new(DashMap::new()),
     };
@@ -62,6 +86,16 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/auth/register", post(routes::auth::register))
         .route("/api/auth/login", post(routes::auth::login))
         .route("/api/auth/me", get(routes::auth::me))
+        .route(
+            "/api/auth/github",
+            get(routes::github_oauth::github_status)
+                .post(routes::github_oauth::github_start)
+                .delete(routes::github_oauth::github_disconnect),
+        )
+        .route(
+            "/api/auth/github/callback",
+            get(routes::github_oauth::github_callback),
+        )
         .route(
             "/api/projects",
             get(routes::projects::list_projects).post(routes::projects::create_project),
@@ -253,5 +287,9 @@ async fn run_migration(db: &sqlx::PgPool) -> anyhow::Result<()> {
         .execute(db)
         .await?;
     tracing::info!("applied 009_todo_column");
+    sqlx::raw_sql(include_str!("../migrations/010_github_oauth.sql"))
+        .execute(db)
+        .await?;
+    tracing::info!("applied 010_github_oauth");
     Ok(())
 }

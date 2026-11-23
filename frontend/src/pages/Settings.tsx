@@ -1,17 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Project, ProjectBoard, ProjectMember, ProjectRepo } from '../api/types'
 
+type GithubStatus = {
+  connected: boolean
+  login: string | null
+  configured: boolean
+}
+
 export function SettingsPage() {
   const { id = '' } = useParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [project, setProject] = useState<Project | null>(null)
   const [members, setMembers] = useState<ProjectMember[]>([])
   const [repos, setRepos] = useState<ProjectRepo[]>([])
+  const [github, setGithub] = useState<GithubStatus | null>(null)
   const [kind, setKind] = useState<'github' | 'local'>('github')
   const [name, setName] = useState('')
   const [githubRepo, setGithubRepo] = useState('')
-  const [githubToken, setGithubToken] = useState('')
   const [localPath, setLocalPath] = useState('')
   const [memberEmail, setMemberEmail] = useState('')
   const [message, setMessage] = useState('')
@@ -22,12 +29,59 @@ export function SettingsPage() {
     setRepos(list)
   }
 
+  async function loadGithub() {
+    const status = await api<GithubStatus>('/api/auth/github')
+    setGithub(status)
+  }
+
   useEffect(() => {
     api<ProjectBoard>(`/api/projects/${id}`).then((b) => setProject(b.project))
     api<ProjectMember[]>(`/api/projects/${id}/members`).then(setMembers)
     loadRepos().catch((err) => setError(err instanceof Error ? err.message : 'Load failed'))
+    loadGithub().catch(() => setGithub({ connected: false, login: null, configured: false }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  useEffect(() => {
+    const gh = searchParams.get('github')
+    if (!gh) return
+    if (gh === 'connected') {
+      setMessage('GitHub connected')
+      loadGithub().catch(() => {})
+    } else if (gh === 'error') {
+      setError(searchParams.get('message') || 'GitHub connection failed')
+    }
+    searchParams.delete('github')
+    searchParams.delete('message')
+    setSearchParams(searchParams, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function connectGithub() {
+    setError('')
+    setMessage('')
+    try {
+      const res = await api<{ url: string }>('/api/auth/github', {
+        method: 'POST',
+        body: JSON.stringify({ return_to: window.location.pathname }),
+      })
+      window.location.href = res.url
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Connect GitHub failed')
+    }
+  }
+
+  async function disconnectGithub() {
+    setError('')
+    setMessage('')
+    try {
+      await api('/api/auth/github', { method: 'DELETE' })
+      await loadGithub()
+      setMessage('GitHub disconnected')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Disconnect failed')
+    }
+  }
 
   async function addRepo(e: FormEvent) {
     e.preventDefault()
@@ -40,7 +94,6 @@ export function SettingsPage() {
               name: name.trim() || githubRepo.trim(),
               kind: 'github',
               github_repo: githubRepo.trim(),
-              github_token: githubToken.trim() || undefined,
             }
           : {
               name: name.trim() || localPath.trim().split('/').filter(Boolean).pop() || 'local',
@@ -53,7 +106,6 @@ export function SettingsPage() {
       })
       setName('')
       setGithubRepo('')
-      setGithubToken('')
       setLocalPath('')
       await loadRepos()
       setMessage('Repository added')
@@ -132,6 +184,39 @@ export function SettingsPage() {
         {error && <p className="error">{error}</p>}
 
         <section className="stack panel">
+          <h2>GitHub account</h2>
+          <p className="muted">
+            Connect your GitHub account once. Commit sync uses that OAuth token — no personal
+            access token per repo.
+          </p>
+          {github?.connected ? (
+            <div className="row-between">
+              <p>
+                Connected as <strong>@{github.login}</strong>
+              </p>
+              <button type="button" className="ghost" onClick={disconnectGithub}>
+                Disconnect
+              </button>
+            </div>
+          ) : (
+            <div className="inline-form">
+              <button
+                type="button"
+                onClick={connectGithub}
+                disabled={github !== null && !github.configured}
+              >
+                Connect GitHub
+              </button>
+              {github && !github.configured && (
+                <span className="muted">
+                  Server needs <code>GITHUB_CLIENT_ID</code> / <code>GITHUB_CLIENT_SECRET</code>
+                </span>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section className="stack panel">
           <div className="row-between">
             <h2>Repositories</h2>
             <button type="button" className="ghost" onClick={syncCommits} disabled={repos.length === 0}>
@@ -150,7 +235,6 @@ export function SettingsPage() {
                 <div>
                   <strong>{r.name}</strong>
                   <span className="badge">{r.kind}</span>
-                  {r.kind === 'github' && r.has_token && <span className="badge">token</span>}
                   <p className="muted mono">
                     {r.kind === 'github' ? r.github_repo : r.local_path}
                   </p>
@@ -188,26 +272,15 @@ export function SettingsPage() {
               />
             </label>
             {kind === 'github' ? (
-              <>
-                <label>
-                  GitHub repo (owner/name)
-                  <input
-                    value={githubRepo}
-                    onChange={(e) => setGithubRepo(e.target.value)}
-                    placeholder="acme/app"
-                    required
-                  />
-                </label>
-                <label>
-                  GitHub token (optional for public repos)
-                  <input
-                    type="password"
-                    value={githubToken}
-                    onChange={(e) => setGithubToken(e.target.value)}
-                    placeholder="ghp_…"
-                  />
-                </label>
-              </>
+              <label>
+                GitHub repo (owner/name)
+                <input
+                  value={githubRepo}
+                  onChange={(e) => setGithubRepo(e.target.value)}
+                  placeholder="acme/app"
+                  required
+                />
+              </label>
             ) : (
               <label>
                 Local git path

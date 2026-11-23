@@ -71,29 +71,45 @@ spec:
     stage('Deploy to Kubernetes') {
       steps {
         container('kubectl') {
-          sh """
-            set -e
-            test -d "${DEPLOY_DIR}/${K8S_DIR}"
-            test -f "${SECRETS_FILE}"
-            test -f "\$KUBECONFIG"
+          withCredentials([
+            usernamePassword(
+              credentialsId: '0989ab4c-a3eb-4785-b77d-a80032b4de13',
+              usernameVariable: 'REG_USER',
+              passwordVariable: 'REG_PASS'
+            )
+          ]) {
+            sh """
+              set -e
+              test -d "${DEPLOY_DIR}/${K8S_DIR}"
+              test -f "${SECRETS_FILE}"
+              test -f "\$KUBECONFIG"
 
-            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/namespace.yaml
-            kubectl apply -f "${SECRETS_FILE}"
-            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/configmap.yaml
-            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/postgres.yaml
-            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/rustfs.yaml
-            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/backend.yaml
-            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/frontend.yaml
-            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/ingress.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/namespace.yaml
 
-            kubectl -n ${KUBE_NAMESPACE} set image deployment/backend \\
-              backend=${BACKEND_IMAGE}:${IMAGE_TAG}
-            kubectl -n ${KUBE_NAMESPACE} set image deployment/frontend \\
-              frontend=${FRONTEND_IMAGE}:${IMAGE_TAG}
+              # Jenkins credential → cluster imagePullSecret
+              kubectl -n ${KUBE_NAMESPACE} create secret docker-registry ghcr-pull \\
+                --docker-server=ghcr.io \\
+                --docker-username="\$REG_USER" \\
+                --docker-password="\$REG_PASS" \\
+                --dry-run=client -o yaml | kubectl apply -f -
 
-            kubectl -n ${KUBE_NAMESPACE} rollout status deployment/backend --timeout=180s
-            kubectl -n ${KUBE_NAMESPACE} rollout status deployment/frontend --timeout=180s
-          """
+              kubectl apply -f "${SECRETS_FILE}"
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/configmap.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/postgres.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/rustfs.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/backend.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/frontend.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/ingress.yaml
+
+              kubectl -n ${KUBE_NAMESPACE} set image deployment/backend \\
+                backend=${BACKEND_IMAGE}:${IMAGE_TAG}
+              kubectl -n ${KUBE_NAMESPACE} set image deployment/frontend \\
+                frontend=${FRONTEND_IMAGE}:${IMAGE_TAG}
+
+              kubectl -n ${KUBE_NAMESPACE} rollout status deployment/backend --timeout=180s
+              kubectl -n ${KUBE_NAMESPACE} rollout status deployment/frontend --timeout=180s
+            """
+          }
         }
       }
     }

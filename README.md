@@ -27,7 +27,7 @@ Open http://localhost:5173 — register an account, create a project, drag tasks
 - **Kanban** — drag tasks between columns; live sync via WebSockets
 - **Specs** — goal, acceptance criteria checklist, Markdown details per task
 - **Mockups** — HTML previews, Figma/iframe embeds, image/PDF uploads
-- **Git** — link GitHub repo and/or local path; sync commits; auto-link `TASK-123` / `#123`
+- **Git** — connect GitHub via OAuth; link repos/local paths; sync commits; auto-link `TASK-123` / `#123`
 - **Documents** — store PDFs, Markdown, READMEs; pin and preview in-app
 - **Multi-user** — invite members by email; shared realtime board
 

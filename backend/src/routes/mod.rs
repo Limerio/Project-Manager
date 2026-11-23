@@ -3,6 +3,7 @@ pub mod commits;
 pub mod documents;
 pub mod features;
 pub mod folders;
+pub mod github_oauth;
 pub mod mockups;
 pub mod projects;
 pub mod repos;

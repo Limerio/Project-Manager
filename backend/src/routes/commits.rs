@@ -8,6 +8,7 @@ use crate::{
     auth::{require_member, AuthUser},
     error::{AppError, AppResult},
     models::Commit,
+    routes::github_oauth::user_github_token,
     services::{github, local_git},
     state::AppState,
 };
@@ -143,6 +144,8 @@ pub async fn sync_commits(
         ));
     }
 
+    let oauth_token = user_github_token(&state, user.id).await?;
+
     let mut total = 0usize;
     let mut errors = Vec::new();
     for repo in repos {
@@ -152,7 +155,13 @@ pub async fn sync_commits(
                     errors.push(format!("{}: missing github_repo", repo.id));
                     continue;
                 };
-                github::fetch_commits(&name, repo.github_token.as_deref()).await
+                let token = repo
+                    .github_token
+                    .as_deref()
+                    .filter(|t| !t.is_empty())
+                    .or(oauth_token.as_deref())
+                    .or(state.github_token.as_deref());
+                github::fetch_commits(&name, token).await
             }
             "local" => {
                 let Some(path) = repo.local_path.filter(|p| !p.is_empty()) else {
