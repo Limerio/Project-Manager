@@ -14,7 +14,7 @@ pipeline {
     FRONTEND_IMAGE = "${REGISTRY}/${IMAGE_OWNER}/project-manager-frontend"
     SECRETS_FILE   = '/root/secrets/${KUBE_NAMESPACE}.yaml'
 
-    DEPLOY_REPO    = 'https://github.com/Vrylyth/deploy.git'
+    DEPLOY_REPO    = 'https://github.com/Vrylyth/Deploy.git'
     DEPLOY_BRANCH  = 'main'
     DEPLOY_DIR     = 'deploy-repo'
     K8S_DIR        = '${KUBE_NAMESPACE}/k8s'
