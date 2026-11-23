@@ -151,6 +151,15 @@ export interface Document {
   created_at: string
 }
 
+export interface DocumentAttachment {
+  id: string
+  document_id: string
+  name: string
+  mime: string
+  file_path: string
+  created_at: string
+}
+
 export type WsEvent = {
   type: string
   [key: string]: unknown

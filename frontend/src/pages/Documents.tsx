@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { Link, useParams } from 'react-router-dom'
 import { api, authHeaders, getToken } from '../api/client'
-import type { DocFolder, Document } from '../api/types'
+import type { DocFolder, Document, DocumentAttachment } from '../api/types'
 import { useDebouncedEffect } from '../hooks/useDebouncedEffect'
 
 export function DocumentsPage() {
@@ -22,8 +22,11 @@ export function DocumentsPage() {
   const [newFolder, setNewFolder] = useState('')
   const [createMode, setCreateMode] = useState<null | 'folder' | 'doc'>(null)
   const [menu, setMenu] = useState<null | 'view' | 'more'>(null)
+  const [attachments, setAttachments] = useState<DocumentAttachment[]>([])
+  const [uploadingAtt, setUploadingAtt] = useState(false)
   const skipAutosave = useRef(true)
   const actionsRef = useRef<HTMLDivElement | null>(null)
+  const editorRef = useRef<HTMLTextAreaElement | null>(null)
   const selectedId = selected?.id
 
   const childFolders = useMemo(
@@ -74,15 +77,25 @@ export function DocumentsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folderId])
 
+  async function loadAttachments(docId: string) {
+    const list = await api<DocumentAttachment[]>(
+      `/api/projects/${id}/documents/${docId}/attachments`,
+    )
+    setAttachments(list)
+    return list
+  }
+
   useEffect(() => {
     if (!selected) {
       setContent('')
       setTitle('')
       setEditing(false)
+      setAttachments([])
       return
     }
     skipAutosave.current = true
     setTitle(selected.name)
+    loadAttachments(selected.id).catch(() => setAttachments([]))
     const editable =
       selected.kind === 'md' ||
       selected.kind === 'readme' ||
@@ -215,6 +228,76 @@ export function DocumentsPage() {
     })
     if (!res.ok) throw new Error('Upload failed')
     await loadDocs(folderId)
+  }
+
+  function attachmentRawPath(att: DocumentAttachment) {
+    return `/api/projects/${id}/documents/${att.document_id}/attachments/${att.id}/raw`
+  }
+
+  function attachmentUrl(att: DocumentAttachment) {
+    return `${attachmentRawPath(att)}?token=${encodeURIComponent(getToken() || '')}`
+  }
+
+  function insertAtCursor(snippet: string) {
+    const el = editorRef.current
+    if (!el) {
+      setContent((c) => `${c}${c.endsWith('\n') || !c ? '' : '\n'}${snippet}\n`)
+      return
+    }
+    const start = el.selectionStart
+    const end = el.selectionEnd
+    const next = `${content.slice(0, start)}${snippet}${content.slice(end)}`
+    setContent(next)
+    window.requestAnimationFrame(() => {
+      el.focus()
+      const pos = start + snippet.length
+      el.setSelectionRange(pos, pos)
+    })
+  }
+
+  async function uploadAttachment(file: File, insert = true) {
+    if (!selected) return
+    setUploadingAtt(true)
+    setError('')
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('name', file.name)
+      const res = await fetch(
+        `/api/projects/${id}/documents/${selected.id}/attachments`,
+        { method: 'POST', headers: authHeaders(), body: fd },
+      )
+      if (!res.ok) throw new Error('Attachment upload failed')
+      const att = (await res.json()) as DocumentAttachment
+      setAttachments((prev) => [...prev, att])
+      if (insert && editing) {
+        const path = attachmentRawPath(att)
+        if (att.mime.startsWith('image/')) {
+          insertAtCursor(`![${att.name}](${path})`)
+        } else {
+          insertAtCursor(`[${att.name}](${path})`)
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed')
+    } finally {
+      setUploadingAtt(false)
+    }
+  }
+
+  async function removeAttachment(att: DocumentAttachment) {
+    if (!selected) return
+    await api(
+      `/api/projects/${id}/documents/${selected.id}/attachments/${att.id}`,
+      { method: 'DELETE' },
+    )
+    setAttachments((prev) => prev.filter((a) => a.id !== att.id))
+    const path = attachmentRawPath(att)
+    setContent((c) =>
+      c
+        .replace(new RegExp(`!\\[[^\\]]*\\]\\(${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`, 'g'), '')
+        .replace(new RegExp(`\\[[^\\]]*\\]\\(${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`, 'g'), ''),
+    )
   }
 
   async function moveDoc(nextFolder: string | null) {
@@ -423,6 +506,33 @@ export function DocumentsPage() {
                   )}
                 </div>
                 <div className="docs-actions" ref={actionsRef}>
+                  <label className="file-btn ghost">
+                    {uploadingAtt ? 'Uploading…' : 'Photo'}
+                    <input
+                      type="file"
+                      hidden
+                      accept="image/*"
+                      disabled={uploadingAtt}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        e.target.value = ''
+                        if (f) uploadAttachment(f, editing && !previewMode)
+                      }}
+                    />
+                  </label>
+                  <label className="file-btn ghost">
+                    Attach
+                    <input
+                      type="file"
+                      hidden
+                      disabled={uploadingAtt}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        e.target.value = ''
+                        if (f) uploadAttachment(f, editing && !previewMode)
+                      }}
+                    />
+                  </label>
                   <div className="menu-wrap">
                     <button
                       type="button"
@@ -518,17 +628,106 @@ export function DocumentsPage() {
                 </div>
               </div>
 
+              {attachments.length > 0 && (
+                <div className="doc-attachments">
+                  {attachments.map((att) => {
+                    const isImage = att.mime.startsWith('image/')
+                    return (
+                      <div key={att.id} className="doc-att-card">
+                        {isImage ? (
+                          <button
+                            type="button"
+                            className="doc-att-thumb"
+                            title="Insert into doc"
+                            onClick={() => {
+                              if (editing && !previewMode) {
+                                insertAtCursor(`![${att.name}](${attachmentRawPath(att)})`)
+                              }
+                            }}
+                          >
+                            <img src={attachmentUrl(att)} alt={att.name} />
+                          </button>
+                        ) : (
+                          <a
+                            className="doc-att-file"
+                            href={attachmentUrl(att)}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {att.name}
+                          </a>
+                        )}
+                        <div className="doc-att-meta">
+                          <span className="muted">{att.name}</span>
+                          {editing && (
+                            <button
+                              type="button"
+                              className="ghost"
+                              onClick={() =>
+                                removeAttachment(att).catch((err) =>
+                                  setError(err instanceof Error ? err.message : 'Delete failed'),
+                                )
+                              }
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
               {editing && !previewMode && (
                 <textarea
+                  ref={editorRef}
                   className="doc-editor"
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   spellCheck
+                  onPaste={(e) => {
+                    const items = Array.from(e.clipboardData?.items || [])
+                    const image = items.find((i) => i.type.startsWith('image/'))
+                    if (!image) return
+                    const file = image.getAsFile()
+                    if (!file) return
+                    e.preventDefault()
+                    uploadAttachment(file)
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    const file = e.dataTransfer.files?.[0]
+                    if (file) uploadAttachment(file)
+                  }}
+                  onDragOver={(e) => e.preventDefault()}
                 />
               )}
               {editing && previewMode && (
                 <div className="md-preview">
-                  <ReactMarkdown>{content}</ReactMarkdown>
+                  <ReactMarkdown
+                    components={{
+                      img: ({ src = '', alt = '' }) => {
+                        const withTok = src.includes('token=')
+                          ? src
+                          : `${src}${src.includes('?') ? '&' : '?'}token=${encodeURIComponent(getToken() || '')}`
+                        return <img src={withTok} alt={alt} className="doc-inline-img" />
+                      },
+                      a: ({ href = '', children }) => {
+                        const withTok =
+                          href.startsWith('/api/') && !href.includes('token=')
+                            ? `${href}${href.includes('?') ? '&' : '?'}token=${encodeURIComponent(getToken() || '')}`
+                            : href
+                        return (
+                          <a href={withTok} target="_blank" rel="noreferrer">
+                            {children}
+                          </a>
+                        )
+                      },
+                    }}
+                  >
+                    {content}
+                  </ReactMarkdown>
                 </div>
               )}
               {!editing && selected.kind === 'pdf' && (

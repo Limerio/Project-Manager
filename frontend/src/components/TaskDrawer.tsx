@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { Link } from 'react-router-dom'
 import { api, authHeaders, getToken } from '../api/client'
 import type {
   Commit,
+  Document,
   Feature,
   ProjectMember,
   SprintDetail,
@@ -23,7 +25,7 @@ interface Props {
   onDeleted: (taskId: string) => void
 }
 
-type Tab = 'details' | 'spec' | 'mockups' | 'commits'
+type Tab = 'details' | 'spec' | 'docs' | 'mockups' | 'commits'
 
 export function TaskDrawer({
   projectId,
@@ -45,10 +47,18 @@ export function TaskDrawer({
   const [spec, setSpec] = useState<TaskSpec>(task.spec || { goal: '', criteria: [], details: '' })
   const [mockups, setMockups] = useState<TaskMockup[]>([])
   const [commits, setCommits] = useState<Commit[]>([])
+  const [linkedDocs, setLinkedDocs] = useState<Document[]>([])
+  const [allDocs, setAllDocs] = useState<Document[]>([])
+  const [docPick, setDocPick] = useState('')
   const [iframeUrl, setIframeUrl] = useState('')
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [error, setError] = useState('')
   const skipAutosave = useRef(true)
+
+  const linkableDocs = useMemo(() => {
+    const linked = new Set(linkedDocs.map((d) => d.id))
+    return allDocs.filter((d) => !linked.has(d.id))
+  }, [allDocs, linkedDocs])
 
   useEffect(() => {
     skipAutosave.current = true
@@ -72,8 +82,30 @@ export function TaskDrawer({
   useEffect(() => {
     api<TaskMockup[]>(`/api/projects/${projectId}/tasks/${task.id}/mockups`).then(setMockups)
     api<Commit[]>(`/api/projects/${projectId}/tasks/${task.id}/commits`).then(setCommits)
+    api<Document[]>(`/api/projects/${projectId}/tasks/${task.id}/documents`).then(setLinkedDocs)
+    api<Document[]>(`/api/projects/${projectId}/documents?all=true`).then(setAllDocs).catch(() => setAllDocs([]))
     api<SprintDetail[]>(`/api/projects/${projectId}/sprints`).then(setSprints).catch(() => setSprints([]))
+    setDocPick('')
   }, [projectId, task.id])
+
+  async function linkDoc() {
+    if (!docPick) return
+    const doc = await api<Document>(`/api/projects/${projectId}/tasks/${task.id}/documents`, {
+      method: 'POST',
+      body: JSON.stringify({ document_id: docPick }),
+    })
+    setLinkedDocs((prev) =>
+      prev.some((d) => d.id === doc.id) ? prev : [...prev, doc].sort((a, b) => a.name.localeCompare(b.name)),
+    )
+    setDocPick('')
+  }
+
+  async function unlinkDoc(documentId: string) {
+    await api(`/api/projects/${projectId}/tasks/${task.id}/documents/${documentId}`, {
+      method: 'DELETE',
+    })
+    setLinkedDocs((prev) => prev.filter((d) => d.id !== documentId))
+  }
 
   async function persist() {
     if (skipAutosave.current) return
@@ -191,7 +223,7 @@ export function TaskDrawer({
         </header>
 
         <div className="tabs">
-          {(['details', 'spec', 'mockups', 'commits'] as Tab[]).map((t) => (
+          {(['details', 'spec', 'docs', 'mockups', 'commits'] as Tab[]).map((t) => (
             <button
               key={t}
               type="button"
@@ -363,6 +395,53 @@ export function TaskDrawer({
                 <div className="md-preview">
                   <ReactMarkdown>{spec.details}</ReactMarkdown>
                 </div>
+              )}
+            </div>
+          )}
+
+          {tab === 'docs' && (
+            <div className="stack">
+              <div className="inline-form">
+                <select value={docPick} onChange={(e) => setDocPick(e.target.value)}>
+                  <option value="">Link a document…</option>
+                  {linkableDocs.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.pinned ? '[pinned] ' : ''}
+                      {d.name} ({d.kind})
+                    </option>
+                  ))}
+                </select>
+                <button type="button" onClick={() => linkDoc().catch((e) => setError(e.message))} disabled={!docPick}>
+                  Link
+                </button>
+              </div>
+              {linkableDocs.length === 0 && allDocs.length === 0 && (
+                <p className="muted">
+                  No documents yet. Create one in{' '}
+                  <Link to={`/projects/${projectId}/documents`}>Documents</Link>.
+                </p>
+              )}
+              {linkedDocs.length === 0 ? (
+                <p className="muted">No documents linked to this task.</p>
+              ) : (
+                <ul className="task-doc-list">
+                  {linkedDocs.map((d) => (
+                    <li key={d.id} className="task-doc-row">
+                      <Link to={`/projects/${projectId}/documents`} className="task-doc-link">
+                        {d.pinned ? '[pinned] ' : ''}
+                        {d.name}
+                        <small className="muted"> {d.kind}</small>
+                      </Link>
+                      <button
+                        type="button"
+                        className="ghost"
+                        onClick={() => unlinkDoc(d.id).catch((e) => setError(e.message))}
+                      >
+                        Unlink
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           )}

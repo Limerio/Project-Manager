@@ -201,6 +201,15 @@ async fn main() -> anyhow::Result<()> {
             get(routes::commits::list_task_commits),
         )
         .route(
+            "/api/projects/{id}/tasks/{task_id}/documents",
+            get(routes::task_documents::list_task_documents)
+                .post(routes::task_documents::link_document),
+        )
+        .route(
+            "/api/projects/{id}/tasks/{task_id}/documents/{document_id}",
+            delete(routes::task_documents::unlink_document),
+        )
+        .route(
             "/api/projects/{id}/folders",
             get(routes::folders::list_folders).post(routes::folders::create_folder),
         )
@@ -227,6 +236,19 @@ async fn main() -> anyhow::Result<()> {
         .route(
             "/api/projects/{id}/documents/{doc_id}/raw",
             get(routes::documents::raw_document),
+        )
+        .route(
+            "/api/projects/{id}/documents/{doc_id}/attachments",
+            get(routes::doc_attachments::list_attachments)
+                .post(routes::doc_attachments::upload_attachment),
+        )
+        .route(
+            "/api/projects/{id}/documents/{doc_id}/attachments/{attachment_id}",
+            delete(routes::doc_attachments::delete_attachment),
+        )
+        .route(
+            "/api/projects/{id}/documents/{doc_id}/attachments/{attachment_id}/raw",
+            get(routes::doc_attachments::raw_attachment),
         )
         .route(
             "/api/projects/{id}/mockups/{mockup_id}/raw",
@@ -291,5 +313,13 @@ async fn run_migration(db: &sqlx::PgPool) -> anyhow::Result<()> {
         .execute(db)
         .await?;
     tracing::info!("applied 010_github_oauth");
+    sqlx::raw_sql(include_str!("../migrations/011_document_attachments.sql"))
+        .execute(db)
+        .await?;
+    tracing::info!("applied 011_document_attachments");
+    sqlx::raw_sql(include_str!("../migrations/012_task_documents.sql"))
+        .execute(db)
+        .await?;
+    tracing::info!("applied 012_task_documents");
     Ok(())
 }

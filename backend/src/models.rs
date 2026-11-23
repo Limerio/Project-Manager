@@ -175,6 +175,16 @@ pub struct Document {
     pub created_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct DocumentAttachment {
+    pub id: Uuid,
+    pub document_id: Uuid,
+    pub name: String,
+    pub mime: String,
+    pub file_path: String,
+    pub created_at: DateTime<Utc>,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct RegisterRequest {
     pub email: String,
