@@ -39,6 +39,7 @@ spec:
     DEPLOY_DIR     = 'deploy-repo'
     K8S_DIR        = 'project-manager/k8s'
     SECRETS_FILE   = '/root/secrets/project-manager.yaml'
+    KUBECONFIG     = '~/.kube/config'
   }
 
   stages {
@@ -63,32 +64,29 @@ spec:
     stage('Deploy to Kubernetes') {
       steps {
         container('kubectl') {
-          withCredentials([
-            file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')
-          ]) {
-            sh """
-              set -e
-              test -d "${DEPLOY_DIR}/${K8S_DIR}"
-              test -f "${SECRETS_FILE}"
+          sh """
+            set -e
+            test -d "${DEPLOY_DIR}/${K8S_DIR}"
+            test -f "${SECRETS_FILE}"
+            test -f "\$KUBECONFIG"
 
-              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/namespace.yaml
-              kubectl apply -f "${SECRETS_FILE}"
-              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/configmap.yaml
-              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/postgres.yaml
-              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/rustfs.yaml
-              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/backend.yaml
-              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/frontend.yaml
-              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/ingress.yaml
+            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/namespace.yaml
+            kubectl apply -f "${SECRETS_FILE}"
+            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/configmap.yaml
+            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/postgres.yaml
+            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/rustfs.yaml
+            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/backend.yaml
+            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/frontend.yaml
+            kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/ingress.yaml
 
-              kubectl -n ${KUBE_NAMESPACE} set image deployment/backend \\
-                backend=${BACKEND_IMAGE}:${IMAGE_TAG}
-              kubectl -n ${KUBE_NAMESPACE} set image deployment/frontend \\
-                frontend=${FRONTEND_IMAGE}:${IMAGE_TAG}
+            kubectl -n ${KUBE_NAMESPACE} set image deployment/backend \\
+              backend=${BACKEND_IMAGE}:${IMAGE_TAG}
+            kubectl -n ${KUBE_NAMESPACE} set image deployment/frontend \\
+              frontend=${FRONTEND_IMAGE}:${IMAGE_TAG}
 
-              kubectl -n ${KUBE_NAMESPACE} rollout status deployment/backend --timeout=180s
-              kubectl -n ${KUBE_NAMESPACE} rollout status deployment/frontend --timeout=180s
-            """
-          }
+            kubectl -n ${KUBE_NAMESPACE} rollout status deployment/backend --timeout=180s
+            kubectl -n ${KUBE_NAMESPACE} rollout status deployment/frontend --timeout=180s
+          """
         }
       }
     }
