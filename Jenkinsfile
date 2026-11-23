@@ -7,17 +7,38 @@ pipeline {
   }
 
   environment {
-    REGISTRY   = 'ghcr.io'
-    IMAGE_OWNER = 'Vrylyth'
-    BACKEND_IMAGE  = "${REGISTRY}/${Vrylyth}/project-manager-backend"
-    FRONTEND_IMAGE = "${REGISTRY}/${Vrylyth}/project-manager-frontend"
     KUBE_NAMESPACE = 'project-manager'
+    REGISTRY    = 'ghcr.io'
+    IMAGE_OWNER = 'Vrylyth'
+    BACKEND_IMAGE  = "${REGISTRY}/${IMAGE_OWNER}/project-manager-backend"
+    FRONTEND_IMAGE = "${REGISTRY}/${IMAGE_OWNER}/project-manager-frontend"
+    SECRETS_FILE   = '/root/secrets/${KUBE_NAMESPACE}.yaml'
+
+    DEPLOY_REPO    = 'https://github.com/Vrylyth/deploy.git'
+    DEPLOY_BRANCH  = 'main'
+    DEPLOY_DIR     = 'deploy-repo'
+    K8S_DIR        = '${KUBE_NAMESPACE}/k8s'
   }
 
   stages {
-    stage('Checkout') {
+    stage('Checkout app') {
       steps {
         checkout scm
+      }
+    }
+
+    stage('Checkout deploy manifests') {
+      steps {
+        dir(env.DEPLOY_DIR) {
+          checkout([
+            $class: 'GitSCM',
+            branches: [[name: "*/${env.DEPLOY_BRANCH}"]],
+            userRemoteConfigs: [[
+              url: env.DEPLOY_REPO,
+              credentialsId: 'github-credentials'
+            ]]
+          ])
+        }
       }
     }
 
@@ -74,14 +95,17 @@ pipeline {
           script {
             def tag = env.GIT_COMMIT.take(7)
             sh """
-              kubectl apply -f deploy/k8s/namespace.yaml
-              kubectl apply -f deploy/k8s/configmap.yaml
-              # Secrets must already exist (created once manually)
-              kubectl apply -f deploy/k8s/postgres.yaml
-              kubectl apply -f deploy/k8s/rustfs.yaml
-              kubectl apply -f deploy/k8s/backend.yaml
-              kubectl apply -f deploy/k8s/frontend.yaml
-              kubectl apply -f deploy/k8s/ingress.yaml
+              test -f "${SECRETS_FILE}"
+              test -d "${DEPLOY_DIR}/${K8S_DIR}"
+
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/namespace.yaml
+              kubectl apply -f "${SECRETS_FILE}"
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/configmap.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/postgres.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/rustfs.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/backend.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/frontend.yaml
+              kubectl apply -f ${DEPLOY_DIR}/${K8S_DIR}/ingress.yaml
 
               kubectl -n ${KUBE_NAMESPACE} set image deployment/backend \
                 backend=${BACKEND_IMAGE}:${tag}

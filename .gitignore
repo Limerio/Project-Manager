@@ -3,7 +3,6 @@ dist/
 target/
 uploads/
 .env
-deploy/k8s/secret.yaml
 *.log
 .DS_Store
 frontend/dist/
