@@ -27,6 +27,7 @@ interface Props {
   onMove: (taskId: string, columnId: string, position: number) => void
   onOpenTask: (task: Task) => void
   onDeleteTask?: (task: Task) => void
+  onAddTask?: (columnId: string) => void
 }
 
 function initials(name: string) {
@@ -155,6 +156,7 @@ function Column({
   commitCounts,
   onOpenTask,
   onDeleteTask,
+  onAddTask,
 }: {
   column: BoardColumn
   tasks: Task[]
@@ -163,6 +165,7 @@ function Column({
   commitCounts: Record<string, number>
   onOpenTask: (task: Task) => void
   onDeleteTask?: (task: Task) => void
+  onAddTask?: (columnId: string) => void
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id: column.id,
@@ -200,6 +203,13 @@ function Column({
           ))}
         </SortableContext>
       </div>
+      {onAddTask && (
+        <div className="add-task">
+          <button type="button" className="ghost add-task-btn" onClick={() => onAddTask(column.id)}>
+            + New task
+          </button>
+        </div>
+      )}
     </section>
   )
 }
@@ -213,6 +223,7 @@ export function KanbanBoard({
   onMove,
   onOpenTask,
   onDeleteTask,
+  onAddTask,
 }: Props) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -290,6 +301,7 @@ export function KanbanBoard({
               commitCounts={commitCounts}
               onOpenTask={onOpenTask}
               onDeleteTask={onDeleteTask}
+              onAddTask={onAddTask}
             />
           ))}
       </div>

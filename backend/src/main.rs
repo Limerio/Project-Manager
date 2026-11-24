@@ -321,5 +321,9 @@ async fn run_migration(db: &sqlx::PgPool) -> anyhow::Result<()> {
         .execute(db)
         .await?;
     tracing::info!("applied 012_task_documents");
+    sqlx::raw_sql(include_str!("../migrations/013_dedupe_reviewing_columns.sql"))
+        .execute(db)
+        .await?;
+    tracing::info!("applied 013_dedupe_reviewing_columns");
     Ok(())
 }

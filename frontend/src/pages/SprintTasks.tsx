@@ -17,6 +17,7 @@ export function SprintTasksPage() {
   const [board, setBoard] = useState<ProjectBoard | null>(null)
   const [selected, setSelected] = useState<Task | null>(null)
   const [creating, setCreating] = useState(false)
+  const [createColumnId, setCreateColumnId] = useState<string | null>(null)
   const [commitCounts, setCommitCounts] = useState<Record<string, number>>({})
   const [pullQuery, setPullQuery] = useState('')
   const [error, setError] = useState('')
@@ -89,11 +90,6 @@ export function SprintTasksPage() {
       await load()
     }
   }
-
-  const firstColumnId = useMemo(() => {
-    if (!board) return null
-    return [...board.columns].sort((a, b) => a.position - b.position)[0]?.id ?? null
-  }, [board])
 
   async function moveTaskToSprint(taskId: string, nextSprintId: string | null) {
     setError('')
@@ -205,28 +201,6 @@ export function SprintTasksPage() {
 
           {!readOnly && (
             <section className="stack panel">
-              <h3>New task</h3>
-              <p className="muted small">
-                Open the side panel to fill in title, features, assignee, and spec.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!firstColumnId) {
-                    setError('Create a board column first')
-                    return
-                  }
-                  setSelected(null)
-                  setCreating(true)
-                }}
-              >
-                New task
-              </button>
-            </section>
-          )}
-
-          {!readOnly && (
-            <section className="stack panel">
               <h3>Pull into sprint</h3>
               <p className="muted small">Search unassigned tasks by title or number.</p>
               {backlogTasks.length === 0 ? (
@@ -283,6 +257,15 @@ export function SprintTasksPage() {
             commitCounts={commitCounts}
             onMove={readOnly ? () => undefined : onMove}
             onOpenTask={setSelected}
+            onAddTask={
+              readOnly
+                ? undefined
+                : (columnId) => {
+                    setSelected(null)
+                    setCreateColumnId(columnId)
+                    setCreating(true)
+                  }
+            }
             onDeleteTask={
               readOnly
                 ? undefined
@@ -311,14 +294,17 @@ export function SprintTasksPage() {
         </section>
       </div>
 
-      {creating && firstColumnId && (
+      {creating && createColumnId && (
         <CreateTaskDrawer
           projectId={id}
           sprintId={sprintId}
-          columnId={firstColumnId}
+          columnId={createColumnId}
           features={board.features}
           members={board.members || []}
-          onClose={() => setCreating(false)}
+          onClose={() => {
+            setCreating(false)
+            setCreateColumnId(null)
+          }}
           onCreated={(task) => {
             setBoard((prev) => {
               if (!prev) return prev
@@ -331,6 +317,7 @@ export function SprintTasksPage() {
               }
             })
             setCreating(false)
+            setCreateColumnId(null)
             setSelected(task)
             setMessage(`Created TASK-${task.task_number}`)
           }}
