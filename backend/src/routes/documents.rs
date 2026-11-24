@@ -409,7 +409,30 @@ fn is_markdown_doc(doc: &Document) -> bool {
         || doc.name.to_lowercase().ends_with(".markdown")
 }
 
-fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
+enum PdfBlock {
+    Text {
+        text: String,
+        size: f32,
+        bold: bool,
+    },
+    Image {
+        url: String,
+        alt: String,
+    },
+}
+
+fn attachment_id_from_url(url: &str) -> Option<Uuid> {
+    let path = url.split('?').next().unwrap_or(url).trim_end_matches('/');
+    let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
+    let n = parts.len();
+    if n >= 3 && parts[n - 1] == "raw" && parts[n - 3] == "attachments" {
+        Uuid::parse_str(parts[n - 2]).ok()
+    } else {
+        None
+    }
+}
+
+fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
     use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
     let mut opts = Options::empty();
@@ -417,13 +440,16 @@ fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
     opts.insert(Options::ENABLE_TABLES);
     let parser = Parser::new_ext(markdown, opts);
 
-    let mut lines: Vec<(String, f32, bool)> = Vec::new();
+    let mut blocks: Vec<PdfBlock> = Vec::new();
     let mut inline = String::new();
     let mut heading_level = 0u32;
     let mut in_heading = false;
     let mut in_item = false;
     let mut list_ordered = false;
     let mut item_index = 0u32;
+    let mut in_image = false;
+    let mut image_url = String::new();
+    let mut image_alt = String::new();
 
     let flush = |inline: &mut String,
                  heading_level: u32,
@@ -431,7 +457,7 @@ fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
                  in_item: bool,
                  list_ordered: bool,
                  item_index: u32,
-                 lines: &mut Vec<(String, f32, bool)>| {
+                 blocks: &mut Vec<PdfBlock>| {
         if inline.is_empty() && !in_item {
             return;
         }
@@ -453,7 +479,7 @@ fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
         } else {
             (11.0, false)
         };
-        lines.push((text, size, bold));
+        blocks.push(PdfBlock::Text { text, size, bold });
     };
 
     for event in parser {
@@ -466,7 +492,7 @@ fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
                     in_item,
                     list_ordered,
                     item_index,
-                    &mut lines,
+                    &mut blocks,
                 );
                 in_heading = true;
                 heading_level = level as u32;
@@ -479,7 +505,7 @@ fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
                     in_item,
                     list_ordered,
                     item_index,
-                    &mut lines,
+                    &mut blocks,
                 );
                 in_heading = false;
                 heading_level = 0;
@@ -492,7 +518,7 @@ fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
                     in_item,
                     list_ordered,
                     item_index,
-                    &mut lines,
+                    &mut blocks,
                 );
             }
             Event::Start(Tag::Item) => {
@@ -507,7 +533,7 @@ fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
                     in_item,
                     list_ordered,
                     item_index,
-                    &mut lines,
+                    &mut blocks,
                 );
                 in_item = false;
             }
@@ -519,8 +545,45 @@ fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
                 list_ordered = false;
                 item_index = 0;
             }
-            Event::Text(t) | Event::Code(t) => inline.push_str(&t),
-            Event::SoftBreak | Event::HardBreak => inline.push(' '),
+            Event::Start(Tag::Image { dest_url, title, .. }) => {
+                flush(
+                    &mut inline,
+                    heading_level,
+                    in_heading,
+                    in_item,
+                    list_ordered,
+                    item_index,
+                    &mut blocks,
+                );
+                in_image = true;
+                image_url = dest_url.to_string();
+                image_alt = if title.is_empty() {
+                    String::new()
+                } else {
+                    title.to_string()
+                };
+            }
+            Event::End(TagEnd::Image) => {
+                in_image = false;
+                blocks.push(PdfBlock::Image {
+                    url: std::mem::take(&mut image_url),
+                    alt: std::mem::take(&mut image_alt),
+                });
+            }
+            Event::Text(t) | Event::Code(t) => {
+                if in_image {
+                    if image_alt.is_empty() {
+                        image_alt = t.to_string();
+                    }
+                } else {
+                    inline.push_str(&t);
+                }
+            }
+            Event::SoftBreak | Event::HardBreak => {
+                if !in_image {
+                    inline.push(' ');
+                }
+            }
             Event::Rule => {
                 flush(
                     &mut inline,
@@ -529,17 +592,13 @@ fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
                     in_item,
                     list_ordered,
                     item_index,
-                    &mut lines,
+                    &mut blocks,
                 );
-                lines.push(("---".into(), 11.0, false));
-            }
-            Event::Start(Tag::Image { title, .. }) => {
-                let label = if title.is_empty() {
-                    "image".into()
-                } else {
-                    title.to_string()
-                };
-                inline.push_str(&format!("[{label}]"));
+                blocks.push(PdfBlock::Text {
+                    text: "---".into(),
+                    size: 11.0,
+                    bold: false,
+                });
             }
             _ => {}
         }
@@ -551,13 +610,19 @@ fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
         in_item,
         list_ordered,
         item_index,
-        &mut lines,
+        &mut blocks,
     );
-    lines
+    blocks
 }
 
-fn markdown_to_pdf(title: &str, markdown: &str) -> AppResult<Vec<u8>> {
-    use printpdf::{BuiltinFont, Mm, PdfDocument};
+fn markdown_to_pdf(
+    title: &str,
+    markdown: &str,
+    images: &HashMap<Uuid, Vec<u8>>,
+) -> AppResult<Vec<u8>> {
+    use printpdf::{
+        image_crate, BuiltinFont, Image, ImageTransform, Mm, PdfDocument,
+    };
 
     let (doc, page_idx, layer_idx) =
         PdfDocument::new(title, Mm(210.0), Mm(297.0), "Layer 1");
@@ -572,55 +637,148 @@ fn markdown_to_pdf(title: &str, markdown: &str) -> AppResult<Vec<u8>> {
     let mut layer = layer_idx;
     let mut y = 277.0_f32;
     let left = 18.0_f32;
+    let max_img_w = 174.0_f32;
+    let max_img_h = 220.0_f32;
     let width_chars = 92usize;
 
-    let mut blocks = vec![(title.to_string(), 18.0_f32, true)];
-    blocks.extend(markdown_to_plain_lines(markdown));
+    let mut blocks = vec![PdfBlock::Text {
+        text: title.to_string(),
+        size: 18.0,
+        bold: true,
+    }];
+    blocks.extend(markdown_to_blocks(markdown));
 
-    for (text, size, bold) in blocks {
-        let use_font = if bold { &font_bold } else { &font };
-        let gap = 5.2_f32 * (size / 11.0);
-        let words: Vec<&str> = text.split_whitespace().collect();
-        if words.is_empty() {
-            y -= gap;
-            continue;
-        }
-        let mut line = String::new();
-        for word in words {
-            let next = if line.is_empty() {
-                word.to_string()
-            } else {
-                format!("{line} {word}")
-            };
-            if next.chars().count() > width_chars && !line.is_empty() {
-                if y < 20.0 {
+    for block in blocks {
+        match block {
+            PdfBlock::Text { text, size, bold } => {
+                let use_font = if bold { &font_bold } else { &font };
+                let gap = 5.2_f32 * (size / 11.0);
+                let words: Vec<&str> = text.split_whitespace().collect();
+                if words.is_empty() {
+                    y -= gap;
+                    continue;
+                }
+                let mut line = String::new();
+                for word in words {
+                    let next = if line.is_empty() {
+                        word.to_string()
+                    } else {
+                        format!("{line} {word}")
+                    };
+                    if next.chars().count() > width_chars && !line.is_empty() {
+                        if y < 20.0 {
+                            let (p, l) = doc.add_page(Mm(210.0), Mm(297.0), "Layer 1");
+                            page = p;
+                            layer = l;
+                            y = 277.0;
+                        }
+                        doc.get_page(page)
+                            .get_layer(layer)
+                            .use_text(&line, size, Mm(left), Mm(y), use_font);
+                        y -= gap;
+                        line = word.to_string();
+                    } else {
+                        line = next;
+                    }
+                }
+                if !line.is_empty() {
+                    if y < 20.0 {
+                        let (p, l) = doc.add_page(Mm(210.0), Mm(297.0), "Layer 1");
+                        page = p;
+                        layer = l;
+                        y = 277.0;
+                    }
+                    doc.get_page(page)
+                        .get_layer(layer)
+                        .use_text(&line, size, Mm(left), Mm(y), use_font);
+                    y -= gap;
+                }
+                y -= 2.0;
+            }
+            PdfBlock::Image { url, alt } => {
+                let bytes = attachment_id_from_url(&url)
+                    .and_then(|id| images.get(&id))
+                    .cloned();
+                let Some(bytes) = bytes else {
+                    let label = if alt.is_empty() {
+                        "[image]".into()
+                    } else {
+                        format!("[{alt}]")
+                    };
+                    if y < 20.0 {
+                        let (p, l) = doc.add_page(Mm(210.0), Mm(297.0), "Layer 1");
+                        page = p;
+                        layer = l;
+                        y = 277.0;
+                    }
+                    doc.get_page(page).get_layer(layer).use_text(
+                        &label,
+                        11.0,
+                        Mm(left),
+                        Mm(y),
+                        &font,
+                    );
+                    y -= 7.0;
+                    continue;
+                };
+
+                let dyn_img = match image_crate::load_from_memory(&bytes) {
+                    Ok(img) => img,
+                    Err(_) => {
+                        let label = if alt.is_empty() {
+                            "[image]".into()
+                        } else {
+                            format!("[{alt}]")
+                        };
+                        if y < 20.0 {
+                            let (p, l) = doc.add_page(Mm(210.0), Mm(297.0), "Layer 1");
+                            page = p;
+                            layer = l;
+                            y = 277.0;
+                        }
+                        doc.get_page(page).get_layer(layer).use_text(
+                            &label,
+                            11.0,
+                            Mm(left),
+                            Mm(y),
+                            &font,
+                        );
+                        y -= 7.0;
+                        continue;
+                    }
+                };
+
+                let w_px = dyn_img.width() as f32;
+                let h_px = dyn_img.height() as f32;
+                if w_px <= 0.0 || h_px <= 0.0 {
+                    continue;
+                }
+                let dpi_w = (w_px * 25.4) / max_img_w;
+                let dpi_h = (h_px * 25.4) / max_img_h;
+                let dpi = dpi_w.max(dpi_h).max(72.0);
+                let display_h = (h_px * 25.4) / dpi;
+
+                if y - display_h < 20.0 {
                     let (p, l) = doc.add_page(Mm(210.0), Mm(297.0), "Layer 1");
                     page = p;
                     layer = l;
                     y = 277.0;
                 }
-                doc.get_page(page)
-                    .get_layer(layer)
-                    .use_text(&line, size, Mm(left), Mm(y), use_font);
-                y -= gap;
-                line = word.to_string();
-            } else {
-                line = next;
+
+                let img_bottom = y - display_h;
+                let pdf_img = Image::from_dynamic_image(&dyn_img);
+                pdf_img.add_to_layer(
+                    doc.get_page(page).get_layer(layer),
+                    ImageTransform {
+                        translate_x: Some(Mm(left)),
+                        translate_y: Some(Mm(img_bottom)),
+                        dpi: Some(dpi),
+                        ..Default::default()
+                    },
+                );
+                y = img_bottom - 6.0;
             }
         }
-        if !line.is_empty() {
-            if y < 20.0 {
-                let (p, l) = doc.add_page(Mm(210.0), Mm(297.0), "Layer 1");
-                page = p;
-                layer = l;
-                y = 277.0;
-            }
-            doc.get_page(page)
-                .get_layer(layer)
-                .use_text(&line, size, Mm(left), Mm(y), use_font);
-            y -= gap;
-        }
-        y -= 2.0;
     }
 
     let mut out = BufWriter::new(Cursor::new(Vec::new()));
@@ -668,7 +826,19 @@ pub async fn export_documents_zip(
             let (bytes, file_name) = if is_markdown_doc(doc) {
                 let (raw, _) = state.store.get(&doc.file_path).await?;
                 let md = String::from_utf8_lossy(&raw);
-                let pdf = markdown_to_pdf(&doc.name, &md)?;
+                let att_rows: Vec<(Uuid, String)> = sqlx::query_as(
+                    "SELECT id, file_path FROM document_attachments WHERE document_id = $1",
+                )
+                .bind(doc.id)
+                .fetch_all(&state.db)
+                .await?;
+                let mut images = HashMap::new();
+                for (att_id, file_path) in att_rows {
+                    if let Ok((bytes, _)) = state.store.get(&file_path).await {
+                        images.insert(att_id, bytes);
+                    }
+                }
+                let pdf = markdown_to_pdf(&doc.name, &md, &images)?;
                 let base = sanitize_zip_name(&doc.name);
                 let stem = base
                     .strip_suffix(".md")
