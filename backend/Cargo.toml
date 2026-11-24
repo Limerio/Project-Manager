@@ -28,3 +28,5 @@ dashmap = "6"
 aws-config = "1"
 aws-sdk-s3 = "1"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+pulldown-cmark = { version = "0.12", default-features = false, features = ["html"] }
+printpdf = "0.7"

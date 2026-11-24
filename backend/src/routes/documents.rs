@@ -1,6 +1,6 @@
 use std::{
     collections::HashMap,
-    io::{Cursor, Write},
+    io::{BufWriter, Cursor, Write},
 };
 
 use axum::{
@@ -374,6 +374,264 @@ fn folder_path(
     parts.join("/")
 }
 
+fn unique_zip_path(
+    used: &mut std::collections::HashSet<String>,
+    preferred: String,
+    uniq: &Uuid,
+) -> String {
+    if used.insert(preferred.clone()) {
+        return preferred;
+    }
+    let (stem, ext) = match preferred.rsplit_once('.') {
+        Some((s, e)) if !s.is_empty() && !e.contains('/') => (s.to_string(), format!(".{e}")),
+        _ => (preferred, String::new()),
+    };
+    let mut n = 2u32;
+    loop {
+        let candidate = if n == 2 {
+            format!("{stem}_{}{ext}", &uniq.to_string()[..8])
+        } else {
+            format!("{stem}_{}_{n}{ext}", &uniq.to_string()[..8])
+        };
+        if used.insert(candidate.clone()) {
+            return candidate;
+        }
+        n += 1;
+    }
+}
+
+fn is_markdown_doc(doc: &Document) -> bool {
+    doc.kind == "md"
+        || doc.kind == "readme"
+        || doc.mime == "text/markdown"
+        || doc.mime == "text/x-markdown"
+        || doc.name.to_lowercase().ends_with(".md")
+        || doc.name.to_lowercase().ends_with(".markdown")
+}
+
+fn markdown_to_plain_lines(markdown: &str) -> Vec<(String, f32, bool)> {
+    use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+
+    let mut opts = Options::empty();
+    opts.insert(Options::ENABLE_STRIKETHROUGH);
+    opts.insert(Options::ENABLE_TABLES);
+    let parser = Parser::new_ext(markdown, opts);
+
+    let mut lines: Vec<(String, f32, bool)> = Vec::new();
+    let mut inline = String::new();
+    let mut heading_level = 0u32;
+    let mut in_heading = false;
+    let mut in_item = false;
+    let mut list_ordered = false;
+    let mut item_index = 0u32;
+
+    let flush = |inline: &mut String,
+                 heading_level: u32,
+                 in_heading: bool,
+                 in_item: bool,
+                 list_ordered: bool,
+                 item_index: u32,
+                 lines: &mut Vec<(String, f32, bool)>| {
+        if inline.is_empty() && !in_item {
+            return;
+        }
+        let mut text = std::mem::take(inline);
+        if in_item {
+            let prefix = if list_ordered {
+                format!("{item_index}. ")
+            } else {
+                "- ".into()
+            };
+            text = format!("{prefix}{text}");
+        }
+        let (size, bold) = if in_heading {
+            match heading_level {
+                1 => (16.0, true),
+                2 => (14.0, true),
+                _ => (12.0, true),
+            }
+        } else {
+            (11.0, false)
+        };
+        lines.push((text, size, bold));
+    };
+
+    for event in parser {
+        match event {
+            Event::Start(Tag::Heading { level, .. }) => {
+                flush(
+                    &mut inline,
+                    heading_level,
+                    in_heading,
+                    in_item,
+                    list_ordered,
+                    item_index,
+                    &mut lines,
+                );
+                in_heading = true;
+                heading_level = level as u32;
+            }
+            Event::End(TagEnd::Heading(..)) => {
+                flush(
+                    &mut inline,
+                    heading_level,
+                    in_heading,
+                    in_item,
+                    list_ordered,
+                    item_index,
+                    &mut lines,
+                );
+                in_heading = false;
+                heading_level = 0;
+            }
+            Event::End(TagEnd::Paragraph) | Event::End(TagEnd::CodeBlock) => {
+                flush(
+                    &mut inline,
+                    heading_level,
+                    in_heading,
+                    in_item,
+                    list_ordered,
+                    item_index,
+                    &mut lines,
+                );
+            }
+            Event::Start(Tag::Item) => {
+                in_item = true;
+                item_index += 1;
+            }
+            Event::End(TagEnd::Item) => {
+                flush(
+                    &mut inline,
+                    heading_level,
+                    in_heading,
+                    in_item,
+                    list_ordered,
+                    item_index,
+                    &mut lines,
+                );
+                in_item = false;
+            }
+            Event::Start(Tag::List(start)) => {
+                list_ordered = start.is_some();
+                item_index = start.unwrap_or(0).saturating_sub(1) as u32;
+            }
+            Event::End(TagEnd::List(_)) => {
+                list_ordered = false;
+                item_index = 0;
+            }
+            Event::Text(t) | Event::Code(t) => inline.push_str(&t),
+            Event::SoftBreak | Event::HardBreak => inline.push(' '),
+            Event::Rule => {
+                flush(
+                    &mut inline,
+                    heading_level,
+                    in_heading,
+                    in_item,
+                    list_ordered,
+                    item_index,
+                    &mut lines,
+                );
+                lines.push(("---".into(), 11.0, false));
+            }
+            Event::Start(Tag::Image { title, .. }) => {
+                let label = if title.is_empty() {
+                    "image".into()
+                } else {
+                    title.to_string()
+                };
+                inline.push_str(&format!("[{label}]"));
+            }
+            _ => {}
+        }
+    }
+    flush(
+        &mut inline,
+        heading_level,
+        in_heading,
+        in_item,
+        list_ordered,
+        item_index,
+        &mut lines,
+    );
+    lines
+}
+
+fn markdown_to_pdf(title: &str, markdown: &str) -> AppResult<Vec<u8>> {
+    use printpdf::{BuiltinFont, Mm, PdfDocument};
+
+    let (doc, page_idx, layer_idx) =
+        PdfDocument::new(title, Mm(210.0), Mm(297.0), "Layer 1");
+    let font = doc
+        .add_builtin_font(BuiltinFont::Helvetica)
+        .map_err(|e| AppError::Internal(format!("pdf font: {e}")))?;
+    let font_bold = doc
+        .add_builtin_font(BuiltinFont::HelveticaBold)
+        .map_err(|e| AppError::Internal(format!("pdf font: {e}")))?;
+
+    let mut page = page_idx;
+    let mut layer = layer_idx;
+    let mut y = 277.0_f32;
+    let left = 18.0_f32;
+    let width_chars = 92usize;
+
+    let mut blocks = vec![(title.to_string(), 18.0_f32, true)];
+    blocks.extend(markdown_to_plain_lines(markdown));
+
+    for (text, size, bold) in blocks {
+        let use_font = if bold { &font_bold } else { &font };
+        let gap = 5.2_f32 * (size / 11.0);
+        let words: Vec<&str> = text.split_whitespace().collect();
+        if words.is_empty() {
+            y -= gap;
+            continue;
+        }
+        let mut line = String::new();
+        for word in words {
+            let next = if line.is_empty() {
+                word.to_string()
+            } else {
+                format!("{line} {word}")
+            };
+            if next.chars().count() > width_chars && !line.is_empty() {
+                if y < 20.0 {
+                    let (p, l) = doc.add_page(Mm(210.0), Mm(297.0), "Layer 1");
+                    page = p;
+                    layer = l;
+                    y = 277.0;
+                }
+                doc.get_page(page)
+                    .get_layer(layer)
+                    .use_text(&line, size, Mm(left), Mm(y), use_font);
+                y -= gap;
+                line = word.to_string();
+            } else {
+                line = next;
+            }
+        }
+        if !line.is_empty() {
+            if y < 20.0 {
+                let (p, l) = doc.add_page(Mm(210.0), Mm(297.0), "Layer 1");
+                page = p;
+                layer = l;
+                y = 277.0;
+            }
+            doc.get_page(page)
+                .get_layer(layer)
+                .use_text(&line, size, Mm(left), Mm(y), use_font);
+            y -= gap;
+        }
+        y -= 2.0;
+    }
+
+    let mut out = BufWriter::new(Cursor::new(Vec::new()));
+    doc.save(&mut out)
+        .map_err(|e| AppError::Internal(format!("pdf save: {e}")))?;
+    Ok(out
+        .into_inner()
+        .map_err(|e| AppError::Internal(format!("pdf buffer: {e}")))?
+        .into_inner())
+}
+
 pub async fn export_documents_zip(
     State(state): State<AppState>,
     user: AuthUser,
@@ -398,17 +656,6 @@ pub async fn export_documents_zip(
     .fetch_all(&state.db)
     .await?;
 
-    let attachments: Vec<(Uuid, String, String)> = sqlx::query_as(
-        "SELECT a.document_id, a.name, a.file_path
-         FROM document_attachments a
-         JOIN documents d ON d.id = a.document_id
-         WHERE d.project_id = $1
-         ORDER BY a.created_at",
-    )
-    .bind(project_id)
-    .fetch_all(&state.db)
-    .await?;
-
     let mut buffer = Cursor::new(Vec::new());
     {
         let mut zip = ZipWriter::new(&mut buffer);
@@ -418,54 +665,40 @@ pub async fn export_documents_zip(
 
         for doc in &docs {
             let dir = folder_path(doc.folder_id, &folder_map);
-            let mut file_name = sanitize_zip_name(&doc.name);
-            if !file_name.contains('.') {
-                let ext = match doc.kind.as_str() {
-                    "md" | "readme" => "md",
-                    "pdf" => "pdf",
-                    _ if doc.mime.starts_with("image/") => {
-                        doc.mime.rsplit('/').next().unwrap_or("bin")
-                    }
-                    _ if doc.mime.starts_with("text/") => "txt",
-                    _ => "bin",
-                };
-                file_name = format!("{file_name}.{ext}");
-            }
-            let mut zip_path = if dir.is_empty() {
+            let (bytes, file_name) = if is_markdown_doc(doc) {
+                let (raw, _) = state.store.get(&doc.file_path).await?;
+                let md = String::from_utf8_lossy(&raw);
+                let pdf = markdown_to_pdf(&doc.name, &md)?;
+                let base = sanitize_zip_name(&doc.name);
+                let stem = base
+                    .strip_suffix(".md")
+                    .or_else(|| base.strip_suffix(".markdown"))
+                    .unwrap_or(&base);
+                (pdf, format!("{stem}.pdf"))
+            } else {
+                let (raw, _) = state.store.get(&doc.file_path).await?;
+                let mut file_name = sanitize_zip_name(&doc.name);
+                if !file_name.contains('.') {
+                    let ext = match doc.kind.as_str() {
+                        "pdf" => "pdf",
+                        _ if doc.mime.starts_with("image/") => {
+                            doc.mime.rsplit('/').next().unwrap_or("bin")
+                        }
+                        _ if doc.mime.starts_with("text/") => "txt",
+                        _ => "bin",
+                    };
+                    file_name = format!("{file_name}.{ext}");
+                }
+                (raw, file_name)
+            };
+
+            let preferred = if dir.is_empty() {
                 file_name
             } else {
                 format!("{dir}/{file_name}")
             };
-            if !used_paths.insert(zip_path.clone()) {
-                let unique = format!("{}_{}", &doc.id.to_string()[..8], sanitize_zip_name(&doc.name));
-                zip_path = if dir.is_empty() {
-                    unique
-                } else {
-                    format!("{dir}/{unique}")
-                };
-                used_paths.insert(zip_path.clone());
-            }
+            let zip_path = unique_zip_path(&mut used_paths, preferred, &doc.id);
 
-            let (bytes, _) = state.store.get(&doc.file_path).await?;
-            zip.start_file(zip_path, options)
-                .map_err(|e| AppError::Internal(format!("zip start: {e}")))?;
-            zip.write_all(&bytes)
-                .map_err(|e| AppError::Internal(format!("zip write: {e}")))?;
-        }
-
-        for (document_id, name, file_path) in &attachments {
-            let Some(doc) = docs.iter().find(|d| d.id == *document_id) else {
-                continue;
-            };
-            let dir = folder_path(doc.folder_id, &folder_map);
-            let base = sanitize_zip_name(&doc.name);
-            let att_name = sanitize_zip_name(name);
-            let zip_path = if dir.is_empty() {
-                format!("{base}.attachments/{att_name}")
-            } else {
-                format!("{dir}/{base}.attachments/{att_name}")
-            };
-            let (bytes, _) = state.store.get(file_path).await?;
             zip.start_file(zip_path, options)
                 .map_err(|e| AppError::Internal(format!("zip start: {e}")))?;
             zip.write_all(&bytes)

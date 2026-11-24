@@ -410,7 +410,7 @@ export function DocumentsPage() {
                 disabled={exporting}
                 onClick={() => downloadAllZip()}
               >
-                {exporting ? 'Zipping…' : 'Download'}
+                {exporting ? 'Exporting…' : 'Download'}
               </button>
               <label className="file-btn">
                 Upload
