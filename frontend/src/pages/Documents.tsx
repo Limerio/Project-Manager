@@ -14,7 +14,8 @@ export function DocumentsPage() {
   const [content, setContent] = useState('')
   const [title, setTitle] = useState('')
   const [editing, setEditing] = useState(false)
-  const [previewMode, setPreviewMode] = useState(false)
+  const [previewMode, setPreviewMode] = useState(true)
+  const [exporting, setExporting] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [error, setError] = useState('')
@@ -103,8 +104,10 @@ export function DocumentsPage() {
     if (!editable) {
       setContent('')
       setEditing(false)
+      setPreviewMode(true)
       return
     }
+    setPreviewMode(true)
     const token = getToken()
     const url = `/api/projects/${id}/documents/${selected.id}/raw?token=${encodeURIComponent(token || '')}`
     fetch(url)
@@ -192,7 +195,7 @@ export function DocumentsPage() {
   }
 
   async function persist() {
-    if (!selected || !editing || skipAutosave.current) return
+    if (!selected || !editing || previewMode || skipAutosave.current) return
     setSaveStatus('saving')
     setError('')
     try {
@@ -214,7 +217,29 @@ export function DocumentsPage() {
     }
   }
 
-  useDebouncedEffect(persist, [title, content, selectedId, editing], 500)
+  useDebouncedEffect(persist, [title, content, selectedId, editing, previewMode], 500)
+
+  async function downloadAllZip() {
+    setExporting(true)
+    setError('')
+    try {
+      const res = await fetch(`/api/projects/${id}/documents/export`, {
+        headers: authHeaders(),
+      })
+      if (!res.ok) throw new Error('Export failed')
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'documents.zip'
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Export failed')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   async function upload(file: File) {
     const fd = new FormData()
@@ -379,6 +404,14 @@ export function DocumentsPage() {
               >
                 Doc
               </button>
+              <button
+                type="button"
+                className="ghost"
+                disabled={exporting}
+                onClick={() => downloadAllZip()}
+              >
+                {exporting ? 'Zipping…' : 'Download'}
+              </button>
               <label className="file-btn">
                 Upload
                 <input
@@ -463,7 +496,7 @@ export function DocumentsPage() {
                     className={`doc-item ${selected?.id === d.id ? 'active' : ''}`}
                     onClick={() => {
                       setSelected(d)
-                      setPreviewMode(false)
+                      setPreviewMode(true)
                     }}
                   >
                     <span className="doc-item-name">
@@ -488,7 +521,7 @@ export function DocumentsPage() {
             <>
               <div className="docs-toolbar">
                 <div className="docs-title">
-                  {editing ? (
+                  {editing && !previewMode ? (
                     <input
                       className="title-input"
                       value={title}
@@ -497,7 +530,7 @@ export function DocumentsPage() {
                   ) : (
                     <h2>{selected.name}</h2>
                   )}
-                  {editing && (
+                  {editing && !previewMode && (
                     <span className={`save-hint ${saveStatus}`}>
                       {saveStatus === 'saving' && 'Saving…'}
                       {saveStatus === 'saved' && 'Saved'}
@@ -506,33 +539,37 @@ export function DocumentsPage() {
                   )}
                 </div>
                 <div className="docs-actions" ref={actionsRef}>
-                  <label className="file-btn ghost">
-                    {uploadingAtt ? 'Uploading…' : 'Photo'}
-                    <input
-                      type="file"
-                      hidden
-                      accept="image/*"
-                      disabled={uploadingAtt}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0]
-                        e.target.value = ''
-                        if (f) uploadAttachment(f, editing && !previewMode)
-                      }}
-                    />
-                  </label>
-                  <label className="file-btn ghost">
-                    Attach
-                    <input
-                      type="file"
-                      hidden
-                      disabled={uploadingAtt}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0]
-                        e.target.value = ''
-                        if (f) uploadAttachment(f, editing && !previewMode)
-                      }}
-                    />
-                  </label>
+                  {(!editing || !previewMode) && (
+                    <>
+                      <label className="file-btn ghost">
+                        {uploadingAtt ? 'Uploading…' : 'Photo'}
+                        <input
+                          type="file"
+                          hidden
+                          accept="image/*"
+                          disabled={uploadingAtt}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0]
+                            e.target.value = ''
+                            if (f) uploadAttachment(f, editing && !previewMode)
+                          }}
+                        />
+                      </label>
+                      <label className="file-btn ghost">
+                        Attach
+                        <input
+                          type="file"
+                          hidden
+                          disabled={uploadingAtt}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0]
+                            e.target.value = ''
+                            if (f) uploadAttachment(f, editing && !previewMode)
+                          }}
+                        />
+                      </label>
+                    </>
+                  )}
                   <div className="menu-wrap">
                     <button
                       type="button"
@@ -543,17 +580,6 @@ export function DocumentsPage() {
                     </button>
                     {menu === 'view' && (
                       <div className="menu-panel">
-                        {editing && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPreviewMode((v) => !v)
-                              setMenu(null)
-                            }}
-                          >
-                            {previewMode ? 'Edit' : 'Preview'}
-                          </button>
-                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -593,6 +619,17 @@ export function DocumentsPage() {
                             ))}
                           </select>
                         </label>
+                        {editing && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPreviewMode((v) => !v)
+                              setMenu(null)
+                            }}
+                          >
+                            {previewMode ? 'Edit' : 'Done editing'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={async () => {

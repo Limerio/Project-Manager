@@ -31,3 +31,4 @@ dashmap = "6"
 base64 = "0.22"
 aws-config = "1"
 aws-sdk-s3 = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }

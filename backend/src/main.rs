@@ -226,6 +226,10 @@ async fn main() -> anyhow::Result<()> {
             post(routes::documents::create_text_document),
         )
         .route(
+            "/api/projects/{id}/documents/export",
+            get(routes::documents::export_documents_zip),
+        )
+        .route(
             "/api/projects/{id}/documents/{doc_id}",
             patch(routes::documents::update_document).delete(routes::documents::delete_document),
         )

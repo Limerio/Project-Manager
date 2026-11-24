@@ -1,3 +1,8 @@
+use std::{
+    collections::HashMap,
+    io::{Cursor, Write},
+};
+
 use axum::{
     body::{Body, Bytes},
     extract::{Multipart, Path, Query, State},
@@ -7,11 +12,12 @@ use axum::{
 };
 use serde::Deserialize;
 use uuid::Uuid;
+use zip::{write::SimpleFileOptions, ZipWriter};
 
 use crate::{
     auth::{require_member, AuthUser},
     error::{AppError, AppResult},
-    models::{CreateTextDocumentRequest, Document, UpdateDocumentRequest},
+    models::{CreateTextDocumentRequest, DocFolder, Document, UpdateDocumentRequest},
     services::files,
     state::AppState,
 };
@@ -327,6 +333,159 @@ pub async fn delete_document(
         serde_json::json!({ "type": "document.deleted", "document_id": doc_id }),
     );
     Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+fn sanitize_zip_name(name: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
+            c if c.is_control() => '_',
+            c => c,
+        })
+        .collect();
+    let trimmed = cleaned.trim().trim_matches('.');
+    if trimmed.is_empty() {
+        "untitled".into()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn folder_path(
+    folder_id: Option<Uuid>,
+    folders: &HashMap<Uuid, DocFolder>,
+) -> String {
+    let mut parts = Vec::new();
+    let mut cur = folder_id;
+    let mut guard = 0;
+    while let Some(id) = cur {
+        guard += 1;
+        if guard > 64 {
+            break;
+        }
+        let Some(folder) = folders.get(&id) else {
+            break;
+        };
+        parts.push(sanitize_zip_name(&folder.name));
+        cur = folder.parent_id;
+    }
+    parts.reverse();
+    parts.join("/")
+}
+
+pub async fn export_documents_zip(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(project_id): Path<Uuid>,
+) -> Result<Response, AppError> {
+    require_member(&state, project_id, user.id).await?;
+
+    let folders = sqlx::query_as::<_, DocFolder>(
+        "SELECT id, project_id, parent_id, name, created_at
+         FROM document_folders WHERE project_id = $1",
+    )
+    .bind(project_id)
+    .fetch_all(&state.db)
+    .await?;
+    let folder_map: HashMap<Uuid, DocFolder> =
+        folders.into_iter().map(|f| (f.id, f)).collect();
+
+    let docs = sqlx::query_as::<_, Document>(&format!(
+        "SELECT {DOC_COLS} FROM documents WHERE project_id = $1 ORDER BY name"
+    ))
+    .bind(project_id)
+    .fetch_all(&state.db)
+    .await?;
+
+    let attachments: Vec<(Uuid, String, String)> = sqlx::query_as(
+        "SELECT a.document_id, a.name, a.file_path
+         FROM document_attachments a
+         JOIN documents d ON d.id = a.document_id
+         WHERE d.project_id = $1
+         ORDER BY a.created_at",
+    )
+    .bind(project_id)
+    .fetch_all(&state.db)
+    .await?;
+
+    let mut buffer = Cursor::new(Vec::new());
+    {
+        let mut zip = ZipWriter::new(&mut buffer);
+        let options = SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        let mut used_paths = std::collections::HashSet::new();
+
+        for doc in &docs {
+            let dir = folder_path(doc.folder_id, &folder_map);
+            let mut file_name = sanitize_zip_name(&doc.name);
+            if !file_name.contains('.') {
+                let ext = match doc.kind.as_str() {
+                    "md" | "readme" => "md",
+                    "pdf" => "pdf",
+                    _ if doc.mime.starts_with("image/") => {
+                        doc.mime.rsplit('/').next().unwrap_or("bin")
+                    }
+                    _ if doc.mime.starts_with("text/") => "txt",
+                    _ => "bin",
+                };
+                file_name = format!("{file_name}.{ext}");
+            }
+            let mut zip_path = if dir.is_empty() {
+                file_name
+            } else {
+                format!("{dir}/{file_name}")
+            };
+            if !used_paths.insert(zip_path.clone()) {
+                let unique = format!("{}_{}", &doc.id.to_string()[..8], sanitize_zip_name(&doc.name));
+                zip_path = if dir.is_empty() {
+                    unique
+                } else {
+                    format!("{dir}/{unique}")
+                };
+                used_paths.insert(zip_path.clone());
+            }
+
+            let (bytes, _) = state.store.get(&doc.file_path).await?;
+            zip.start_file(zip_path, options)
+                .map_err(|e| AppError::Internal(format!("zip start: {e}")))?;
+            zip.write_all(&bytes)
+                .map_err(|e| AppError::Internal(format!("zip write: {e}")))?;
+        }
+
+        for (document_id, name, file_path) in &attachments {
+            let Some(doc) = docs.iter().find(|d| d.id == *document_id) else {
+                continue;
+            };
+            let dir = folder_path(doc.folder_id, &folder_map);
+            let base = sanitize_zip_name(&doc.name);
+            let att_name = sanitize_zip_name(name);
+            let zip_path = if dir.is_empty() {
+                format!("{base}.attachments/{att_name}")
+            } else {
+                format!("{dir}/{base}.attachments/{att_name}")
+            };
+            let (bytes, _) = state.store.get(file_path).await?;
+            zip.start_file(zip_path, options)
+                .map_err(|e| AppError::Internal(format!("zip start: {e}")))?;
+            zip.write_all(&bytes)
+                .map_err(|e| AppError::Internal(format!("zip write: {e}")))?;
+        }
+
+        zip.finish()
+            .map_err(|e| AppError::Internal(format!("zip finish: {e}")))?;
+    }
+
+    let bytes = buffer.into_inner();
+    Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "application/zip")
+        .header(
+            header::CONTENT_DISPOSITION,
+            "attachment; filename=\"documents.zip\"",
+        )
+        .body(Body::from(bytes))
+        .map_err(|e| AppError::Internal(e.to_string()))
 }
 
 pub async fn raw_document(
