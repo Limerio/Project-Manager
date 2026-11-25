@@ -4,6 +4,7 @@ import { BoardPage } from './pages/Board'
 import { DocumentsPage } from './pages/Documents'
 import { Login, Register } from './pages/Login'
 import { ProjectList } from './pages/ProjectList'
+import { RoadmapPage } from './pages/Roadmap'
 import { SettingsPage } from './pages/Settings'
 import { SprintsPage } from './pages/Sprints'
 import { SprintTasksPage } from './pages/SprintTasks'
@@ -58,6 +59,14 @@ export default function App() {
           element={
             <Protected>
               <SprintTasksPage />
+            </Protected>
+          }
+        />
+        <Route
+          path="/projects/:id/roadmap"
+          element={
+            <Protected>
+              <RoadmapPage />
             </Protected>
           }
         />

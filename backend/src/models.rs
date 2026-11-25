@@ -120,6 +120,21 @@ pub struct SprintObjective {
     pub created_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct RoadmapItem {
+    pub id: Uuid,
+    pub project_id: Uuid,
+    pub title: String,
+    pub description: String,
+    pub status: String,
+    pub starts_on: Option<NaiveDate>,
+    pub ends_on: Option<NaiveDate>,
+    pub color: String,
+    pub position: f64,
+    pub sprint_id: Option<Uuid>,
+    pub created_at: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct SprintDetail {
     #[serde(flatten)]
@@ -286,6 +301,29 @@ pub struct UpdateSprintRequest {
 #[derive(Debug, Deserialize)]
 pub struct CreateObjectiveRequest {
     pub title: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateRoadmapItemRequest {
+    pub title: String,
+    pub description: Option<String>,
+    pub status: Option<String>,
+    pub starts_on: Option<NaiveDate>,
+    pub ends_on: Option<NaiveDate>,
+    pub color: Option<String>,
+    pub sprint_id: Option<Uuid>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateRoadmapItemRequest {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub status: Option<String>,
+    pub starts_on: Option<Option<NaiveDate>>,
+    pub ends_on: Option<Option<NaiveDate>>,
+    pub color: Option<String>,
+    pub position: Option<f64>,
+    pub sprint_id: Option<Option<Uuid>>,
 }
 
 #[derive(Debug, Deserialize)]

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { ProjectBoard, SprintDetail, SprintObjective } from '../api/types'
+import { ProjectTopbar } from '../components/ProjectTopbar'
 
 export function SprintsPage() {
   const { id = '' } = useParams()
@@ -238,20 +239,7 @@ export function SprintsPage() {
 
   return (
     <div className="shell sprints-shell">
-      <header className="topbar">
-        <div className="brand-lockup">
-          <Link to={`/projects/${id}`} className="nav-back">
-            Board
-          </Link>
-          <span className="crumb">/</span>
-          <h1>Sprints</h1>
-        </div>
-        <nav className="topbar-actions">
-          <Link to={`/projects/${id}`}>Board</Link>
-          <Link to={`/projects/${id}/documents`}>Docs</Link>
-          <Link to={`/projects/${id}/settings`}>Settings</Link>
-        </nav>
-      </header>
+      <ProjectTopbar projectId={id} title="Sprints" />
 
       <main className="sprints-layout">
         <aside className="sprint-sidebar">

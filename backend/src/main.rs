@@ -125,6 +125,14 @@ async fn main() -> anyhow::Result<()> {
             patch(routes::features::update_feature).delete(routes::features::delete_feature),
         )
         .route(
+            "/api/projects/{id}/roadmap",
+            get(routes::roadmap::list_items).post(routes::roadmap::create_item),
+        )
+        .route(
+            "/api/projects/{id}/roadmap/{item_id}",
+            patch(routes::roadmap::update_item).delete(routes::roadmap::delete_item),
+        )
+        .route(
             "/api/projects/{id}/sprints",
             get(routes::sprints::list_sprints).post(routes::sprints::create_sprint),
         )
@@ -329,5 +337,9 @@ async fn run_migration(db: &sqlx::PgPool) -> anyhow::Result<()> {
         .execute(db)
         .await?;
     tracing::info!("applied 013_dedupe_reviewing_columns");
+    sqlx::raw_sql(include_str!("../migrations/014_roadmap_items.sql"))
+        .execute(db)
+        .await?;
+    tracing::info!("applied 014_roadmap_items");
     Ok(())
 }

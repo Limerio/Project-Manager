@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { api, authHeaders, getToken } from '../api/client'
 import type { DocFolder, Document, DocumentAttachment } from '../api/types'
+import { ProjectTopbar } from '../components/ProjectTopbar'
 import { useDebouncedEffect } from '../hooks/useDebouncedEffect'
 
 export function DocumentsPage() {
@@ -343,21 +344,7 @@ export function DocumentsPage() {
 
   return (
     <div className={`shell ${fullscreen ? 'docs-fs-shell' : ''}`}>
-      {!fullscreen && (
-        <header className="topbar">
-          <div className="brand-lockup">
-            <Link to={`/projects/${id}`} className="nav-back">
-              Board
-            </Link>
-            <span className="crumb">/</span>
-            <h1>Documents</h1>
-          </div>
-          <nav className="topbar-actions">
-            <Link to={`/projects/${id}/sprints`}>Sprints</Link>
-            <Link to={`/projects/${id}/settings`}>Settings</Link>
-          </nav>
-        </header>
-      )}
+      {!fullscreen && <ProjectTopbar projectId={id} title="Documents" />}
       <main className={`page docs-page docs-layout ${fullscreen ? 'is-fullscreen' : ''}`}>
         {!fullscreen && (
           <aside className="docs-list">

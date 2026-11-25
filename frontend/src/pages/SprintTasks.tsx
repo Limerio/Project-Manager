@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type {
   ProjectBoard,
@@ -9,6 +9,7 @@ import type {
 } from '../api/types'
 import { CreateTaskDrawer } from '../components/CreateTaskDrawer'
 import { KanbanBoard } from '../components/KanbanBoard'
+import { ProjectTopbar } from '../components/ProjectTopbar'
 import { TaskDrawer } from '../components/TaskDrawer'
 
 export function SprintTasksPage() {
@@ -144,21 +145,13 @@ export function SprintTasksPage() {
 
   return (
     <div className="shell board-shell sprint-tasks-shell">
-      <header className="topbar">
-        <div className="brand-lockup">
-          <Link to={`/projects/${id}/sprints`} className="nav-back">
-            Sprints
-          </Link>
-          <span className="crumb">/</span>
-          <h1>{sprint.name}</h1>
-          <span className={`badge status-${sprint.status}`}>{sprint.status}</span>
-        </div>
-        <nav className="topbar-actions">
-          <Link to={`/projects/${id}`}>Board</Link>
-          <Link to={`/projects/${id}/sprints`}>Sprints</Link>
-          <Link to={`/projects/${id}/documents`}>Docs</Link>
-        </nav>
-      </header>
+      <ProjectTopbar
+        projectId={id}
+        title={sprint.name}
+        backTo={`/projects/${id}/sprints`}
+        backLabel="Sprints"
+        trailing={<span className={`badge status-${sprint.status}`}>{sprint.status}</span>}
+      />
 
       <div className="sprint-tasks-layout">
         <aside className="sprint-tasks-side">

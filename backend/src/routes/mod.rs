@@ -8,6 +8,7 @@ pub mod doc_attachments;
 pub mod mockups;
 pub mod projects;
 pub mod repos;
+pub mod roadmap;
 pub mod sprints;
 pub mod task_documents;
 pub mod tasks;

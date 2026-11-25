@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Project, ProjectBoard, ProjectMember, ProjectRepo } from '../api/types'
+import { ProjectTopbar } from '../components/ProjectTopbar'
 
 type GithubStatus = {
   connected: boolean
@@ -164,20 +165,7 @@ export function SettingsPage() {
 
   return (
     <div className="shell">
-      <header className="topbar">
-        <div className="brand-lockup">
-          <Link to={`/projects/${id}`} className="nav-back">
-            Board
-          </Link>
-          <span className="crumb">/</span>
-          <h1>Settings</h1>
-        </div>
-        <nav className="topbar-actions">
-          <Link to={`/projects/${id}`}>Board</Link>
-          <Link to={`/projects/${id}/sprints`}>Sprints</Link>
-          <Link to={`/projects/${id}/documents`}>Documents</Link>
-        </nav>
-      </header>
+      <ProjectTopbar projectId={id} title="Settings" />
       <main className="page narrow">
         <h1>Project settings</h1>
         {message && <p className="ok">{message}</p>}

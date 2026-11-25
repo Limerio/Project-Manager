@@ -3,15 +3,14 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Feature, ProjectBoard, SprintDetail, Task, WsEvent } from '../api/types'
 import { useProjectSocket } from '../api/ws'
-import { useAuth } from '../auth/AuthContext'
 import { KanbanBoard } from '../components/KanbanBoard'
+import { ProjectTopbar } from '../components/ProjectTopbar'
 import { TaskDrawer } from '../components/TaskDrawer'
 
 const FEATURE_COLORS = ['#0D9488', '#2563EB', '#DB2777', '#CA8A04', '#7C3AED', '#EA580C']
 
 export function BoardPage() {
   const { id = '' } = useParams()
-  const { logout, user } = useAuth()
   const [board, setBoard] = useState<ProjectBoard | null>(null)
   const [selected, setSelected] = useState<Task | null>(null)
   const [commitCounts, setCommitCounts] = useState<Record<string, number>>({})
@@ -199,24 +198,7 @@ export function BoardPage() {
 
   return (
     <div className="shell board-shell">
-      <header className="topbar">
-        <div className="brand-lockup">
-          <Link to="/" className="nav-back">
-            Projects
-          </Link>
-          <span className="crumb">/</span>
-          <h1>{board.project.name}</h1>
-        </div>
-        <nav className="topbar-actions">
-          <Link to={`/projects/${id}/sprints`}>Sprints</Link>
-          <Link to={`/projects/${id}/documents`}>Docs</Link>
-          <Link to={`/projects/${id}/settings`}>Settings</Link>
-          <span className="user-chip">{user?.name}</span>
-          <button type="button" className="ghost" onClick={logout}>
-            Sign out
-          </button>
-        </nav>
-      </header>
+      <ProjectTopbar projectId={id} title={board.project.name} />
 
       {activeSprint ? (
         <>

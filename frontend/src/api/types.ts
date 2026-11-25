@@ -92,6 +92,20 @@ export interface SprintDetail {
   objectives: SprintObjective[]
 }
 
+export interface RoadmapItem {
+  id: string
+  project_id: string
+  title: string
+  description: string
+  status: 'planned' | 'in_progress' | 'done' | string
+  starts_on: string | null
+  ends_on: string | null
+  color: string
+  position: number
+  sprint_id: string | null
+  created_at: string
+}
+
 export interface ProjectMember {
   user_id: string
   email: string
