@@ -26,9 +26,13 @@ export function DocumentsPage() {
   const [menu, setMenu] = useState<null | 'view' | 'more'>(null)
   const [attachments, setAttachments] = useState<DocumentAttachment[]>([])
   const [uploadingAtt, setUploadingAtt] = useState(false)
+  const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null)
+  const [renameDraft, setRenameDraft] = useState('')
   const skipAutosave = useRef(true)
   const actionsRef = useRef<HTMLDivElement | null>(null)
   const editorRef = useRef<HTMLTextAreaElement | null>(null)
+  const folderClickTimer = useRef<number | null>(null)
+  const renameInputRef = useRef<HTMLInputElement | null>(null)
   const selectedId = selected?.id
 
   const childFolders = useMemo(
@@ -193,6 +197,64 @@ export function DocumentsPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Folder create failed')
     }
+  }
+
+  function startFolderRename(folder: DocFolder) {
+    if (folderClickTimer.current != null) {
+      window.clearTimeout(folderClickTimer.current)
+      folderClickTimer.current = null
+    }
+    setRenamingFolderId(folder.id)
+    setRenameDraft(folder.name)
+    requestAnimationFrame(() => {
+      renameInputRef.current?.focus()
+      renameInputRef.current?.select()
+    })
+  }
+
+  async function commitFolderRename(folder: DocFolder) {
+    if (renamingFolderId !== folder.id) return
+    const trimmed = renameDraft.trim()
+    setRenamingFolderId(null)
+    setError('')
+
+    if (!trimmed) {
+      try {
+        await api(`/api/projects/${id}/folders/${folder.id}`, { method: 'DELETE' })
+        setFolders((prev) => prev.filter((f) => f.id !== folder.id))
+        if (folderId === folder.id) {
+          setFolderId(folder.parent_id)
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Folder delete failed')
+        await loadFolders()
+      }
+      return
+    }
+
+    if (trimmed === folder.name) return
+
+    try {
+      const updated = await api<DocFolder>(`/api/projects/${id}/folders/${folder.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: trimmed }),
+      })
+      setFolders((prev) => prev.map((f) => (f.id === updated.id ? updated : f)))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Folder rename failed')
+      await loadFolders()
+    }
+  }
+
+  function onFolderClick(folder: DocFolder) {
+    if (renamingFolderId === folder.id) return
+    if (folderClickTimer.current != null) {
+      window.clearTimeout(folderClickTimer.current)
+    }
+    folderClickTimer.current = window.setTimeout(() => {
+      folderClickTimer.current = null
+      setFolderId(folder.id)
+    }, 250)
   }
 
   async function persist() {
@@ -464,16 +526,46 @@ export function DocumentsPage() {
             <ul>
               {childFolders.map((f) => (
                 <li key={f.id}>
-                  <button
-                    type="button"
-                    className="doc-item folder-item"
-                    onClick={() => setFolderId(f.id)}
-                  >
-                    <span className="doc-item-name">
-                      <span className="folder-tag">DIR</span> {f.name}
-                    </span>
-                    <small className="muted">folder</small>
-                  </button>
+                  {renamingFolderId === f.id ? (
+                    <div className="doc-item folder-item folder-rename">
+                      <span className="folder-tag">DIR</span>
+                      <input
+                        ref={renameInputRef}
+                        className="folder-rename-input"
+                        value={renameDraft}
+                        onChange={(e) => setRenameDraft(e.target.value)}
+                        onBlur={() => void commitFolderRename(f)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            ;(e.target as HTMLInputElement).blur()
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault()
+                            setRenamingFolderId(null)
+                            setRenameDraft(f.name)
+                          }
+                        }}
+                        aria-label="Rename folder"
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="doc-item folder-item"
+                      onClick={() => onFolderClick(f)}
+                      onDoubleClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        startFolderRename(f)
+                      }}
+                      title="Double-click to rename"
+                    >
+                      <span className="doc-item-name">
+                        <span className="folder-tag">DIR</span> {f.name}
+                      </span>
+                      <small className="muted">folder</small>
+                    </button>
+                  )}
                 </li>
               ))}
               {docs.map((d) => (

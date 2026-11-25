@@ -976,6 +976,21 @@ label {
   background: var(--accent-soft);
 }
 
+.folder-rename {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: default;
+}
+
+.folder-rename-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.28rem 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .doc-item.folder-item {
   border-style: dashed;
 }
