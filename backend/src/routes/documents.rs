@@ -450,6 +450,8 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
     let mut in_image = false;
     let mut image_url = String::new();
     let mut image_alt = String::new();
+    let mut in_table_head = false;
+    let mut table_row: Vec<String> = Vec::new();
 
     let flush = |inline: &mut String,
                  heading_level: u32,
@@ -599,6 +601,51 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
                     size: 11.0,
                     bold: false,
                 });
+            }
+            Event::Start(Tag::Table(_)) => {
+                flush(
+                    &mut inline,
+                    heading_level,
+                    in_heading,
+                    in_item,
+                    list_ordered,
+                    item_index,
+                    &mut blocks,
+                );
+            }
+            Event::End(TagEnd::Table) => {
+                in_table_head = false;
+                blocks.push(PdfBlock::Text {
+                    text: String::new(),
+                    size: 11.0,
+                    bold: false,
+                });
+            }
+            Event::Start(Tag::TableHead) => {
+                in_table_head = true;
+            }
+            Event::End(TagEnd::TableHead) => {
+                in_table_head = false;
+            }
+            Event::Start(Tag::TableRow) => {
+                table_row.clear();
+            }
+            Event::End(TagEnd::TableRow) => {
+                let line = table_row.join(" | ");
+                table_row.clear();
+                if !line.is_empty() {
+                    blocks.push(PdfBlock::Text {
+                        text: line,
+                        size: 10.0,
+                        bold: in_table_head,
+                    });
+                }
+            }
+            Event::Start(Tag::TableCell) => {
+                inline.clear();
+            }
+            Event::End(TagEnd::TableCell) => {
+                table_row.push(std::mem::take(&mut inline).trim().to_string());
             }
             _ => {}
         }

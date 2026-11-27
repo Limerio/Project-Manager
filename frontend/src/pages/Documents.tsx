@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import ReactMarkdown from 'react-markdown'
 import { useParams } from 'react-router-dom'
 import { api, authHeaders, getToken } from '../api/client'
 import type { DocFolder, Document, DocumentAttachment } from '../api/types'
+import { Markdown } from '../components/Markdown'
 import { ProjectTopbar } from '../components/ProjectTopbar'
 import { useDebouncedEffect } from '../hooks/useDebouncedEffect'
 
@@ -820,31 +820,7 @@ export function DocumentsPage() {
                 />
               )}
               {editing && previewMode && (
-                <div className="md-preview">
-                  <ReactMarkdown
-                    components={{
-                      img: ({ src = '', alt = '' }) => {
-                        const withTok = src.includes('token=')
-                          ? src
-                          : `${src}${src.includes('?') ? '&' : '?'}token=${encodeURIComponent(getToken() || '')}`
-                        return <img src={withTok} alt={alt} className="doc-inline-img" />
-                      },
-                      a: ({ href = '', children }) => {
-                        const withTok =
-                          href.startsWith('/api/') && !href.includes('token=')
-                            ? `${href}${href.includes('?') ? '&' : '?'}token=${encodeURIComponent(getToken() || '')}`
-                            : href
-                        return (
-                          <a href={withTok} target="_blank" rel="noreferrer">
-                            {children}
-                          </a>
-                        )
-                      },
-                    }}
-                  >
-                    {content}
-                  </ReactMarkdown>
-                </div>
+                <Markdown withAuthMedia>{content}</Markdown>
               )}
               {!editing && selected.kind === 'pdf' && (
                 <iframe title={selected.name} src={rawUrl(selected)} className="pdf-frame" />

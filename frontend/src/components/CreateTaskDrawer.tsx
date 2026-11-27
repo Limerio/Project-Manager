@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import ReactMarkdown from 'react-markdown'
 import { api } from '../api/client'
 import type { Feature, ProjectMember, Task, TaskSpec } from '../api/types'
 import { FeaturePicks } from './FeaturePicks'
+import { Markdown } from './Markdown'
 
 interface Props {
   projectId: string
@@ -224,11 +224,7 @@ export function CreateTaskDrawer({
                   placeholder="Edge cases, API notes, UX details…"
                 />
               </label>
-              {spec.details && (
-                <div className="md-preview">
-                  <ReactMarkdown>{spec.details}</ReactMarkdown>
-                </div>
-              )}
+              {spec.details && <Markdown>{spec.details}</Markdown>}
             </div>
           )}
 

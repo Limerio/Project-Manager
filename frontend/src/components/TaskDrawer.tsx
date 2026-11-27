@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import ReactMarkdown from 'react-markdown'
 import { Link } from 'react-router-dom'
 import { api, authHeaders, getToken } from '../api/client'
 import type {
@@ -14,6 +13,7 @@ import type {
 } from '../api/types'
 import { useDebouncedEffect } from '../hooks/useDebouncedEffect'
 import { FeaturePicks } from './FeaturePicks'
+import { Markdown } from './Markdown'
 
 interface Props {
   projectId: string
@@ -391,11 +391,7 @@ export function TaskDrawer({
                   placeholder="Edge cases, API notes, UX details…"
                 />
               </label>
-              {spec.details && (
-                <div className="md-preview">
-                  <ReactMarkdown>{spec.details}</ReactMarkdown>
-                </div>
-              )}
+              {spec.details && <Markdown>{spec.details}</Markdown>}
             </div>
           )}
 

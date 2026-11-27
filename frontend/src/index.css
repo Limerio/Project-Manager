@@ -810,6 +810,41 @@ label {
   background: var(--bg);
 }
 
+.md-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.85em 0;
+  font-size: 0.95em;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.md-preview thead {
+  background: var(--bg-soft);
+}
+
+.md-preview th,
+.md-preview td {
+  border: 1px solid var(--line);
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.md-preview th {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.md-preview tbody tr:nth-child(even) {
+  background: color-mix(in oklab, var(--bg-soft) 55%, transparent);
+}
+
+.md-preview td {
+  color: color-mix(in oklab, var(--ink) 92%, var(--muted));
+}
+
 .doc-editor {
   min-height: 0;
   resize: none;
@@ -1296,6 +1331,19 @@ label {
   border-radius: var(--r);
   border: 1px solid var(--line);
   margin: 0.75rem 0;
+}
+
+.docs-preview .md-preview table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 6px;
+}
+
+.docs-preview .md-preview thead,
+.docs-preview .md-preview tbody,
+.docs-preview .md-preview tr {
+  width: 100%;
 }
 
 .doc-attachments {
