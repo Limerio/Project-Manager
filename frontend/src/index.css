@@ -845,6 +845,71 @@ label {
   color: color-mix(in oklab, var(--ink) 92%, var(--muted));
 }
 
+.md-preview ul.contains-task-list,
+.md-preview .contains-task-list {
+  list-style: none;
+  padding-left: 0.15rem;
+  margin: 0.75em 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.md-preview li.task-list-item,
+.md-preview li.md-todo {
+  list-style: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--bg-soft) 70%, transparent);
+  border: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
+}
+
+.md-preview li.task-list-item:has(.md-todo-check:checked),
+.md-preview li.md-todo:has(.md-todo-check:checked) {
+  opacity: 0.72;
+}
+
+.md-preview li.task-list-item:has(.md-todo-check:checked) > *:not(.md-todo-check),
+.md-preview li.md-todo:has(.md-todo-check:checked) > *:not(.md-todo-check) {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.md-todo-check,
+.md-preview input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0.2rem 0 0;
+  flex-shrink: 0;
+  border: 1.5px solid color-mix(in oklab, var(--accent) 55%, var(--line));
+  border-radius: 3px;
+  background: var(--bg);
+  display: inline-grid;
+  place-items: center;
+  cursor: default;
+  padding: 0;
+}
+
+.md-todo-check:checked,
+.md-preview input[type='checkbox']:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.md-todo-check:checked::after,
+.md-preview input[type='checkbox']:checked::after {
+  content: '';
+  width: 0.28rem;
+  height: 0.5rem;
+  border: solid #06140f;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-0.5px, -1px);
+}
+
 .doc-editor {
   min-height: 0;
   resize: none;

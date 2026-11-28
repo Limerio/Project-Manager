@@ -432,13 +432,28 @@ fn attachment_id_from_url(url: &str) -> Option<Uuid> {
     }
 }
 
+fn normalize_task_lists(markdown: &str) -> String {
+    // Convert bare `[ ]` / `[x]` lines (and list-prefixed ones) into GFM task items.
+    let re = regex::Regex::new(r"(?m)^(\s*)(?:[-*+]\s+)?\[([ xX])\](\s+)(.*)$").expect("task regex");
+    re.replace_all(markdown, |caps: &regex::Captures| {
+        let indent = &caps[1];
+        let mark = caps[2].to_ascii_lowercase();
+        let space = &caps[3];
+        let text = &caps[4];
+        format!("{indent}- [{mark}]{space}{text}")
+    })
+    .into_owned()
+}
+
 fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
     use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
+    let normalized = normalize_task_lists(markdown);
     let mut opts = Options::empty();
     opts.insert(Options::ENABLE_STRIKETHROUGH);
     opts.insert(Options::ENABLE_TABLES);
-    let parser = Parser::new_ext(markdown, opts);
+    opts.insert(Options::ENABLE_TASKLISTS);
+    let parser = Parser::new_ext(&normalized, opts);
 
     let mut blocks: Vec<PdfBlock> = Vec::new();
     let mut inline = String::new();
@@ -447,6 +462,7 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
     let mut in_item = false;
     let mut list_ordered = false;
     let mut item_index = 0u32;
+    let mut task_marker: Option<bool> = None;
     let mut in_image = false;
     let mut image_url = String::new();
     let mut image_alt = String::new();
@@ -459,12 +475,16 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
                  in_item: bool,
                  list_ordered: bool,
                  item_index: u32,
+                 task_marker: &mut Option<bool>,
                  blocks: &mut Vec<PdfBlock>| {
-        if inline.is_empty() && !in_item {
+        if inline.is_empty() && task_marker.is_none() {
             return;
         }
         let mut text = std::mem::take(inline);
-        if in_item {
+        if let Some(done) = task_marker.take() {
+            let box_mark = if done { "[x]" } else { "[ ]" };
+            text = format!("{box_mark} {text}");
+        } else if in_item {
             let prefix = if list_ordered {
                 format!("{item_index}. ")
             } else {
@@ -494,6 +514,7 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
                     in_item,
                     list_ordered,
                     item_index,
+                    &mut task_marker,
                     &mut blocks,
                 );
                 in_heading = true;
@@ -507,6 +528,7 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
                     in_item,
                     list_ordered,
                     item_index,
+                    &mut task_marker,
                     &mut blocks,
                 );
                 in_heading = false;
@@ -520,12 +542,14 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
                     in_item,
                     list_ordered,
                     item_index,
+                    &mut task_marker,
                     &mut blocks,
                 );
             }
             Event::Start(Tag::Item) => {
                 in_item = true;
                 item_index += 1;
+                task_marker = None;
             }
             Event::End(TagEnd::Item) => {
                 flush(
@@ -535,9 +559,14 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
                     in_item,
                     list_ordered,
                     item_index,
+                    &mut task_marker,
                     &mut blocks,
                 );
                 in_item = false;
+                task_marker = None;
+            }
+            Event::TaskListMarker(done) => {
+                task_marker = Some(done);
             }
             Event::Start(Tag::List(start)) => {
                 list_ordered = start.is_some();
@@ -555,6 +584,7 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
                     in_item,
                     list_ordered,
                     item_index,
+                    &mut task_marker,
                     &mut blocks,
                 );
                 in_image = true;
@@ -594,6 +624,7 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
                     in_item,
                     list_ordered,
                     item_index,
+                    &mut task_marker,
                     &mut blocks,
                 );
                 blocks.push(PdfBlock::Text {
@@ -610,6 +641,7 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
                     in_item,
                     list_ordered,
                     item_index,
+                    &mut task_marker,
                     &mut blocks,
                 );
             }
@@ -657,6 +689,7 @@ fn markdown_to_blocks(markdown: &str) -> Vec<PdfBlock> {
         in_item,
         list_ordered,
         item_index,
+        &mut task_marker,
         &mut blocks,
     );
     blocks
