@@ -277,69 +277,116 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
+async fn apply_migration(db: &sqlx::PgPool, id: &str, sql: &str) -> anyhow::Result<()> {
+    let applied: (bool,) = sqlx::query_as(
+        "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE id = $1)",
+    )
+    .bind(id)
+    .fetch_one(db)
+    .await?;
+    if applied.0 {
+        return Ok(());
+    }
+    sqlx::raw_sql(sql).execute(db).await?;
+    sqlx::query("INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT DO NOTHING")
+        .bind(id)
+        .execute(db)
+        .await?;
+    tracing::info!("applied {id}");
+    Ok(())
+}
+
 async fn run_migration(db: &sqlx::PgPool) -> anyhow::Result<()> {
-    let exists: (bool,) = sqlx::query_as(
+    // Ensure migration ledger exists before any versioned migration.
+    sqlx::raw_sql(include_str!("../migrations/015_schema_migrations.sql"))
+        .execute(db)
+        .await?;
+
+    let users_exist: (bool,) = sqlx::query_as(
         "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'users')",
     )
     .fetch_one(db)
     .await?;
-    if !exists.0 {
-        sqlx::raw_sql(include_str!("../migrations/001_init.sql"))
-            .execute(db)
-            .await?;
-        tracing::info!("applied 001_init");
+    if !users_exist.0 {
+        apply_migration(db, "001_init", include_str!("../migrations/001_init.sql")).await?;
+    } else {
+        // Existing databases already have the base schema; record it so we don't re-run.
+        sqlx::query(
+            "INSERT INTO schema_migrations (id) VALUES ('001_init') ON CONFLICT DO NOTHING",
+        )
+        .execute(db)
+        .await?;
     }
-    sqlx::raw_sql(include_str!("../migrations/002_features_and_storage.sql"))
-        .execute(db)
+
+    apply_migration(
+        db,
+        "002_features_and_storage",
+        include_str!("../migrations/002_features_and_storage.sql"),
+    )
+    .await?;
+    apply_migration(db, "003_assignees", include_str!("../migrations/003_assignees.sql")).await?;
+    apply_migration(db, "004_doc_folders", include_str!("../migrations/004_doc_folders.sql"))
         .await?;
-    tracing::info!("applied 002_features_and_storage");
-    sqlx::raw_sql(include_str!("../migrations/003_assignees.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 003_assignees");
-    sqlx::raw_sql(include_str!("../migrations/004_doc_folders.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 004_doc_folders");
-    sqlx::raw_sql(include_str!("../migrations/005_project_repos.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 005_project_repos");
-    sqlx::raw_sql(include_str!("../migrations/006_task_features.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 006_task_features");
-    sqlx::raw_sql(include_str!("../migrations/007_sprints.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 007_sprints");
-    sqlx::raw_sql(include_str!("../migrations/008_board_columns.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 008_board_columns");
-    sqlx::raw_sql(include_str!("../migrations/009_todo_column.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 009_todo_column");
-    sqlx::raw_sql(include_str!("../migrations/010_github_oauth.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 010_github_oauth");
-    sqlx::raw_sql(include_str!("../migrations/011_document_attachments.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 011_document_attachments");
-    sqlx::raw_sql(include_str!("../migrations/012_task_documents.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 012_task_documents");
-    sqlx::raw_sql(include_str!("../migrations/013_dedupe_reviewing_columns.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 013_dedupe_reviewing_columns");
-    sqlx::raw_sql(include_str!("../migrations/014_roadmap_items.sql"))
-        .execute(db)
-        .await?;
-    tracing::info!("applied 014_roadmap_items");
+    apply_migration(
+        db,
+        "005_project_repos",
+        include_str!("../migrations/005_project_repos.sql"),
+    )
+    .await?;
+    apply_migration(
+        db,
+        "006_task_features",
+        include_str!("../migrations/006_task_features.sql"),
+    )
+    .await?;
+    apply_migration(db, "007_sprints", include_str!("../migrations/007_sprints.sql")).await?;
+    apply_migration(
+        db,
+        "008_board_columns",
+        include_str!("../migrations/008_board_columns.sql"),
+    )
+    .await?;
+    apply_migration(
+        db,
+        "009_todo_column",
+        include_str!("../migrations/009_todo_column.sql"),
+    )
+    .await?;
+    apply_migration(
+        db,
+        "010_github_oauth",
+        include_str!("../migrations/010_github_oauth.sql"),
+    )
+    .await?;
+    apply_migration(
+        db,
+        "011_document_attachments",
+        include_str!("../migrations/011_document_attachments.sql"),
+    )
+    .await?;
+    apply_migration(
+        db,
+        "012_task_documents",
+        include_str!("../migrations/012_task_documents.sql"),
+    )
+    .await?;
+    apply_migration(
+        db,
+        "013_dedupe_reviewing_columns",
+        include_str!("../migrations/013_dedupe_reviewing_columns.sql"),
+    )
+    .await?;
+    apply_migration(
+        db,
+        "014_roadmap_items",
+        include_str!("../migrations/014_roadmap_items.sql"),
+    )
+    .await?;
+    apply_migration(
+        db,
+        "015_schema_migrations",
+        include_str!("../migrations/015_schema_migrations.sql"),
+    )
+    .await?;
     Ok(())
 }
