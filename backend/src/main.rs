@@ -388,5 +388,20 @@ async fn run_migration(db: &sqlx::PgPool) -> anyhow::Result<()> {
         include_str!("../migrations/015_schema_migrations.sql"),
     )
     .await?;
+    apply_migration(
+        db,
+        "016_ensure_default_columns",
+        include_str!("../migrations/016_ensure_default_columns.sql"),
+    )
+    .await?;
+
+    // Re-apply the safe 008 rewrite once for databases that already recorded the
+    // older Todo→Reviewing version of 008 under the same migration id.
+    apply_migration(
+        db,
+        "008_board_columns_no_todo_rename",
+        include_str!("../migrations/008_board_columns.sql"),
+    )
+    .await?;
     Ok(())
 }

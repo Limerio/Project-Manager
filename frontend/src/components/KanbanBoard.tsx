@@ -3,9 +3,11 @@ import {
   DragOverlay,
   PointerSensor,
   closestCorners,
+  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
@@ -168,8 +170,8 @@ function Column({
   onAddTask?: (columnId: string) => void
 }) {
   const { setNodeRef, isOver } = useDroppable({
-    id: column.id,
-    data: { type: 'column', column },
+    id: `column:${column.id}`,
+    data: { type: 'column', columnId: column.id },
   })
   const featureMap = useMemo(
     () => Object.fromEntries(features.map((f) => [f.id, f])),
@@ -181,12 +183,12 @@ function Column({
   )
 
   return (
-    <section className={`column ${isOver ? 'over' : ''}`}>
+    <section ref={setNodeRef} className={`column ${isOver ? 'over' : ''}`}>
       <header>
         <h2>{column.name}</h2>
         <span className="count-pill">{tasks.length}</span>
       </header>
-      <div ref={setNodeRef} className="column-body">
+      <div className="column-body">
         <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
           {tasks.map((task) => (
             <TaskCard
@@ -212,6 +214,12 @@ function Column({
       )}
     </section>
   )
+}
+
+const boardCollisionDetection: CollisionDetection = (args) => {
+  const pointerHits = pointerWithin(args)
+  if (pointerHits.length > 0) return pointerHits
+  return closestCorners(args)
 }
 
 export function KanbanBoard({
@@ -256,15 +264,25 @@ export function KanbanBoard({
     let targetIndex = 0
 
     if (overData?.type === 'column') {
-      targetColumnId = String(over.id)
+      targetColumnId = String(overData.columnId || String(over.id).replace(/^column:/, ''))
       targetIndex = (byColumn[targetColumnId] || []).length
     } else {
       const overTask = tasks.find((t) => t.id === over.id)
-      if (!overTask) return
-      targetColumnId = overTask.column_id
-      const list = byColumn[targetColumnId] || []
-      targetIndex = list.findIndex((t) => t.id === overTask.id)
-      if (targetIndex < 0) targetIndex = list.length
+      if (!overTask) {
+        // Dropped on a column droppable id without typed data.
+        const raw = String(over.id)
+        if (raw.startsWith('column:')) {
+          targetColumnId = raw.slice('column:'.length)
+          targetIndex = (byColumn[targetColumnId] || []).length
+        } else {
+          return
+        }
+      } else {
+        targetColumnId = overTask.column_id
+        const list = byColumn[targetColumnId] || []
+        targetIndex = list.findIndex((t) => t.id === overTask.id)
+        if (targetIndex < 0) targetIndex = list.length
+      }
     }
 
     const list = (byColumn[targetColumnId] || []).filter((t) => t.id !== task.id)
@@ -283,7 +301,7 @@ export function KanbanBoard({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={boardCollisionDetection}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >

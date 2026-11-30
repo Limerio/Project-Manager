@@ -459,7 +459,7 @@ label {
 .column-body {
   padding: 0.5rem;
   overflow-y: auto;
-  min-height: 110px;
+  min-height: 180px;
   flex: 1;
   display: grid;
   gap: 0.5rem;
