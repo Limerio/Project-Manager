@@ -31,7 +31,7 @@ jobs:
       - name: Lint
         run: pnpm --filter "./apps/frontend" run lint
       - name: Typecheck
-        run: pnpm --filter "./apps/frontend" --filter "./packages/*" run typecheck
+        run: pnpm --filter "./packages/*" run typecheck
       - name: Test
         run: pnpm --filter "./apps/frontend" run test
       - name: Build

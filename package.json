@@ -5,16 +5,14 @@
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" run dev",
     "dev:backend": "pnpm --filter @project-manager/backend run dev",
-    "dev:frontend": "pnpm --filter @project-manager/frontend run dev",
     "build": "pnpm -r run build",
     "openapi": "pnpm --filter @project-manager/backend run openapi && pnpm --filter @project-manager/frontend run openapi",
     "lint": "pnpm -r --no-bail run lint",
     "lint:fix": "pnpm -r --no-bail run lint:fix",
     "format": "pnpm -r --no-bail run format",
     "format:check": "pnpm -r --no-bail run format:check",
-    "typecheck": "pnpm -r --no-bail run typecheck",
     "test": "pnpm -r --no-bail run test",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "check": "pnpm format:check && pnpm lint && pnpm -r --no-bail run typecheck && pnpm test",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down"
   },
