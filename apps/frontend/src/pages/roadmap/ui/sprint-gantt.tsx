@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import type { SprintDetail, SprintStatus } from '@/shared/api'
 import { formatRange } from '@/shared/lib/date-range'
 import { Badge } from '@/shared/ui/badge'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { buildGantt } from '../model/gantt'
 
@@ -77,16 +78,24 @@ export const SprintGantt = ({ sprints }: Props) => {
               </Badge>
             </div>
             <div className="relative min-h-[3.1rem] bg-[repeating-linear-gradient(to_right,transparent,transparent_calc(12.5%_-_1px),color-mix(in_oklab,var(--border)_70%,transparent)_12.5%)]">
-              <div
-                className={cn(
-                  'absolute top-[0.7rem] flex h-[1.7rem] items-center overflow-hidden rounded-full px-[0.7rem] inset-ring-1 inset-ring-white/8',
-                  BARS[sprint.status],
-                )}
-                style={{ left: `${left}%`, width: `${width}%` }}
-                title={`${sprint.name}: ${formatRange(sprint.starts_on, sprint.ends_on)}`}
-              >
-                <span className="truncate text-xs font-bold">{sprint.name}</span>
-              </div>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <div
+                      className={cn(
+                        'absolute top-[0.7rem] flex h-[1.7rem] items-center overflow-hidden rounded-full px-[0.7rem] inset-ring-1 inset-ring-white/8',
+                        BARS[sprint.status],
+                      )}
+                      style={{ left: `${left}%`, width: `${width}%` }}
+                    />
+                  }
+                >
+                  <span className="truncate text-xs font-bold">{sprint.name}</span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {sprint.name}: {formatRange(sprint.starts_on, sprint.ends_on)}
+                </TooltipContent>
+              </Tooltip>
             </div>
           </div>
         ))}

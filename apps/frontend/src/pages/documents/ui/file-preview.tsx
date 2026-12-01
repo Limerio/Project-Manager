@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { ExternalLink } from 'lucide-react'
 
 import { documentQueries, filePath, withToken } from '@/shared/api'
 
@@ -54,7 +55,13 @@ export const FilePreview = (props: DocumentViewerProps) => {
         />
       )}
       {document.kind === 'other' && !isImage(document) && (
-        <a href={url} target="_blank" rel="noreferrer" className="text-brand hover:underline">
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 text-brand hover:underline"
+        >
+          <ExternalLink className="size-4" />
           Download / open
         </a>
       )}

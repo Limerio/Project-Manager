@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 const LINKS = [
   { to: '/projects/$projectId', label: 'Board', exact: true },
@@ -100,14 +101,20 @@ export const AuthedLayout = () => {
               <span aria-hidden="true" className="text-muted-foreground">
                 /
               </span>
-              <Link
-                to="/projects/$projectId"
-                params={{ projectId }}
-                title={projectName}
-                className="min-w-0 truncate hover:underline"
-              >
-                {projectName ?? 'Project'}
-              </Link>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Link
+                      to="/projects/$projectId"
+                      params={{ projectId }}
+                      className="min-w-0 truncate hover:underline"
+                    />
+                  }
+                >
+                  {projectName ?? 'Project'}
+                </TooltipTrigger>
+                {projectName != null && <TooltipContent>{projectName}</TooltipContent>}
+              </Tooltip>
               {sectionName !== undefined && (
                 <>
                   <span aria-hidden="true" className="text-muted-foreground">

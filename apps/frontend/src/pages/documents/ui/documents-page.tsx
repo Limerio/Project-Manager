@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { useEffect, useState } from 'react'
@@ -17,7 +17,7 @@ export const DocumentsPage = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [createdId, setCreatedId] = useState<string | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const { data: documents = [] } = useQuery(documentQueries.inFolder(projectId, folderId))
+  const { data: documents } = useSuspenseQuery(documentQueries.all(projectId))
   const { feedback, report } = useFeedback()
   const selected = documents.find(({ id }) => id === selectedId)
 
@@ -32,7 +32,6 @@ export const DocumentsPage = () => {
 
   const openFolder = (nextFolderId: string | null) => {
     setFolderId(nextFolderId)
-    setSelectedId(null)
   }
 
   const openCreated = (documentId: string) => {
@@ -52,7 +51,7 @@ export const DocumentsPage = () => {
           'mx-auto grid w-full flex-1 items-stretch',
           isFullscreen
             ? 'fixed inset-0 z-40 grid-cols-1 overflow-y-auto bg-background'
-            : 'max-w-[1480px] grid-cols-[240px_minmax(0,1fr)] gap-4 px-[1.35rem] py-4 max-[800px]:grid-cols-1',
+            : 'max-w-[1480px] grid-cols-[300px_minmax(0,1fr)] gap-4 px-[1.35rem] py-4 max-[800px]:grid-cols-1',
         )}
       >
         {!isFullscreen && (

@@ -1,4 +1,15 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import {
+  Check,
+  Ellipsis,
+  FolderInput,
+  Maximize2,
+  Minimize2,
+  Pencil,
+  Pin,
+  PinOff,
+  Trash,
+} from 'lucide-react'
 
 import { documentQueries, type Document } from '@/shared/api'
 import type { FeedbackReport } from '@/shared/lib/use-feedback'
@@ -14,6 +25,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { useDocumentMutations } from '../api/use-document-mutations'
 
@@ -53,19 +65,43 @@ export const DocumentMenus = ({
 
   return (
     <>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="outline"
+              className="size-9"
+              aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+              aria-pressed={isFullscreen}
+              onClick={onToggleFullscreen}
+            />
+          }
+        >
+          {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+        </TooltipTrigger>
+        <TooltipContent>{isFullscreen ? 'Exit full screen' : 'Full screen'}</TooltipContent>
+      </Tooltip>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" />}>View</DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={onToggleFullscreen}>
-            {isFullscreen ? 'Exit full screen' : 'Full screen'}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" />}>More</DropdownMenuTrigger>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="outline" className="size-9" aria-label="More">
+                    <Ellipsis />
+                  </Button>
+                }
+              />
+            }
+          />
+          <TooltipContent>More</TooltipContent>
+        </Tooltip>
         <DropdownMenuContent align="end">
           <DropdownMenuSub>
-            <DropdownMenuSubTrigger>Move to</DropdownMenuSubTrigger>
+            <DropdownMenuSubTrigger>
+              <FolderInput />
+              Move to
+            </DropdownMenuSubTrigger>
             <DropdownMenuSubContent side="left">
               <DropdownMenuRadioGroup value={document.folder_id} onValueChange={move}>
                 <DropdownMenuRadioItem value={null}>/</DropdownMenuRadioItem>
@@ -79,13 +115,16 @@ export const DocumentMenus = ({
           </DropdownMenuSub>
           {editing && (
             <DropdownMenuItem onClick={editing.onToggle}>
+              {editing.isActive ? <Check /> : <Pencil />}
               {editing.isActive ? 'Done editing' : 'Edit'}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem onClick={() => togglePin.mutate({ params }, options)}>
+            {document.pinned ? <PinOff /> : <Pin />}
             {document.pinned ? 'Unpin' : 'Pin'}
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onClick={removeDocument}>
+            <Trash />
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>

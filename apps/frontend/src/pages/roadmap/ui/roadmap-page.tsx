@@ -69,7 +69,13 @@ export const RoadmapPage = () => {
         <FeedbackMessage feedback={feedback} className="my-4" />
 
         {isCreating && (
-          <div className={animateCreateForm ? 'milestone-form-entrance' : undefined}>
+          <div
+            className={
+              animateCreateForm
+                ? 'transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity motion-reduce:duration-100 starting:-translate-y-1 starting:opacity-0 motion-reduce:starting:translate-y-0'
+                : undefined
+            }
+          >
             <CreateMilestoneForm
               projectId={projectId}
               sprints={sprints}

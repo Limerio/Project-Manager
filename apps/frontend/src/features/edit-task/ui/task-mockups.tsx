@@ -63,6 +63,7 @@ export const TaskMockups = ({ projectId, taskId, onError }: Props) => {
       <div className="flex flex-wrap items-center gap-[0.45rem]">
         <FileButton
           accept=".html,.htm"
+          label="Upload HTML"
           disabled={upload.isPending}
           onSelect={(file) => uploadFile(file, 'html')}
         >
@@ -70,6 +71,7 @@ export const TaskMockups = ({ projectId, taskId, onError }: Props) => {
         </FileButton>
         <FileButton
           accept="image/*,.pdf,.html"
+          label="Upload file / PDF / image"
           disabled={upload.isPending}
           onSelect={(file) => uploadFile(file, 'file')}
         >

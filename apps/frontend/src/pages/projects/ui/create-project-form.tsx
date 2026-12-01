@@ -42,7 +42,7 @@ const ProjectDialog = ({ pointerMotion, onCreated }: ProjectDialogProps) => {
     <Dialog.Popup
       initialFocus={nameInput}
       data-pointer-motion={pointerMotion || undefined}
-      className="create-project-popup fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-5 text-popover-foreground shadow-panel sm:p-7"
+      className="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-5 text-popover-foreground shadow-panel data-pointer-motion:transition-[opacity,scale] data-pointer-motion:duration-200 data-pointer-motion:ease-[var(--ease-out)] data-pointer-motion:data-ending-style:scale-[0.97] data-pointer-motion:data-ending-style:opacity-0 data-pointer-motion:data-ending-style:duration-150 data-pointer-motion:data-starting-style:scale-[0.97] data-pointer-motion:data-starting-style:opacity-0 motion-reduce:data-pointer-motion:transition-opacity motion-reduce:data-pointer-motion:duration-100 motion-reduce:data-pointer-motion:data-ending-style:scale-100 motion-reduce:data-pointer-motion:data-starting-style:scale-100 sm:p-7"
     >
       <div className="flex items-center gap-1">
         <Dialog.Title className="text-xl font-semibold">Create project</Dialog.Title>
@@ -112,7 +112,7 @@ export const CreateProjectForm = () => {
       <Dialog.Portal>
         <Dialog.Backdrop
           data-pointer-motion={pointerMotion || undefined}
-          className="create-project-backdrop fixed inset-0 z-50 bg-black/65"
+          className="fixed inset-0 z-50 bg-black/65 data-pointer-motion:transition-opacity data-pointer-motion:duration-150 data-pointer-motion:ease-[var(--ease-out)] data-pointer-motion:data-ending-style:opacity-0 data-pointer-motion:data-starting-style:opacity-0 motion-reduce:data-pointer-motion:duration-100"
         />
         <ProjectDialog
           pointerMotion={pointerMotion}

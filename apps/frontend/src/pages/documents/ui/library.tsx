@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { cn } from 'cn'
+import { Download, FilePlus, FolderPlus, LoaderCircle, Upload } from 'lucide-react'
 import { useState } from 'react'
 
 import { documentQueries, type Document } from '@/shared/api'
@@ -7,14 +7,14 @@ import type { Feedback, FeedbackReport } from '@/shared/lib/use-feedback'
 import { Button } from '@/shared/ui/button'
 import { FeedbackMessage } from '@/shared/ui/feedback-message'
 import { FileButton } from '@/shared/ui/file-button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { useDocumentMutations, useFolderMutations } from '../api/use-document-mutations'
 import { useExportDocuments } from '../api/use-export-documents'
 import { CreateNameForm } from './create-name-form'
-import { FolderCrumbs } from './folder-crumbs'
-import { FolderRow } from './folder-row'
+import { DocumentTree } from './document-tree'
 
-const ACTION = 'flex-1 justify-center text-center text-[0.8rem] px-[0.45rem] py-[0.4rem]'
+const ACTION = 'h-9 w-full justify-center border-solid p-0 text-foreground'
 
 interface Props {
   projectId: string
@@ -45,7 +45,6 @@ export const Library = ({
   const exportDocuments = useExportDocuments(projectId, report.failure)
   const [createMode, setCreateMode] = useState<'folder' | 'doc' | null>(null)
   const params = { path: { project_id: projectId } }
-  const childFolders = folders.filter(({ parent_id }) => parent_id === folderId)
 
   const toggleMode = (mode: 'folder' | 'doc') =>
     setCreateMode((current) => (current === mode ? null : mode))
@@ -77,44 +76,82 @@ export const Library = ({
   return (
     <aside className="flex min-h-0 flex-col">
       <h2 className="text-[0.95rem]">Library</h2>
-      <FolderCrumbs folders={folders} folderId={folderId} onOpen={onOpenFolder} />
 
-      <div className="mt-[0.55rem] mb-[0.35rem] flex items-center gap-[0.35rem]">
-        <Button
-          variant="outline"
-          size="sm"
-          className={ACTION}
-          aria-expanded={createMode === 'folder'}
-          onClick={() => toggleMode('folder')}
-        >
-          Folder
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className={ACTION}
-          aria-expanded={createMode === 'doc'}
-          onClick={() => toggleMode('doc')}
-        >
-          Doc
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className={ACTION}
-          disabled={exportDocuments.isPending}
-          onClick={() => exportDocuments.mutate()}
-        >
-          {exportDocuments.isPending ? 'Exporting…' : 'Download'}
-        </Button>
-        <FileButton
-          accept=".pdf,.md,.markdown,.txt,image/*"
-          className={ACTION}
-          disabled={documentMutations.upload.isPending}
-          onSelect={uploadDocument}
-        >
-          Upload
-        </FileButton>
+      <div className="mt-[0.55rem] mb-[0.35rem] grid grid-cols-4 gap-[0.35rem]">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="outline"
+                className={ACTION}
+                aria-label="New folder"
+                aria-expanded={createMode === 'folder'}
+                onClick={() => toggleMode('folder')}
+              />
+            }
+          >
+            <FolderPlus />
+          </TooltipTrigger>
+          <TooltipContent>New folder</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="outline"
+                className={ACTION}
+                aria-label="New doc"
+                aria-expanded={createMode === 'doc'}
+                onClick={() => toggleMode('doc')}
+              />
+            }
+          >
+            <FilePlus />
+          </TooltipTrigger>
+          <TooltipContent>New doc</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="outline"
+                className={ACTION}
+                aria-label={exportDocuments.isPending ? 'Exporting' : 'Download'}
+                disabled={exportDocuments.isPending}
+                onClick={() => exportDocuments.mutate()}
+              />
+            }
+          >
+            {exportDocuments.isPending ? (
+              <LoaderCircle className="motion-safe:animate-spin" />
+            ) : (
+              <Download />
+            )}
+          </TooltipTrigger>
+          <TooltipContent>{exportDocuments.isPending ? 'Exporting…' : 'Download'}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <FileButton
+                accept=".pdf,.md,.markdown,.txt,image/*"
+                className={ACTION}
+                label={documentMutations.upload.isPending ? 'Uploading' : 'Upload'}
+                disabled={documentMutations.upload.isPending}
+                onSelect={uploadDocument}
+              >
+                {documentMutations.upload.isPending ? (
+                  <LoaderCircle className="motion-safe:animate-spin" />
+                ) : (
+                  <Upload />
+                )}
+              </FileButton>
+            }
+          />
+          <TooltipContent>
+            {documentMutations.upload.isPending ? 'Uploading…' : 'Upload'}
+          </TooltipContent>
+        </Tooltip>
       </div>
 
       {createMode !== null && (
@@ -128,41 +165,15 @@ export const Library = ({
       )}
       <FeedbackMessage feedback={feedback} className="my-4" />
 
-      <ul className="mt-[0.85rem] grid min-h-0 flex-1 content-start gap-[0.35rem] overflow-auto">
-        {childFolders.map((folder) => (
-          <li key={folder.id}>
-            <FolderRow
-              folder={folder}
-              mutations={folderMutations}
-              report={report}
-              onOpen={() => onOpenFolder(folder.id)}
-            />
-          </li>
-        ))}
-        {documents.map(({ id, name, kind, pinned }) => (
-          <li key={id}>
-            <button
-              type="button"
-              aria-current={id === selectedId}
-              className={cn(
-                'grid w-full gap-[0.2rem] rounded-md border border-border bg-card px-3 py-[0.65rem] text-left font-semibold hover:bg-secondary',
-                id === selectedId &&
-                  'border-[color-mix(in_oklab,var(--brand)_40%,var(--border))] bg-brand-soft hover:bg-brand-soft',
-              )}
-              onClick={() => onSelect(id)}
-            >
-              <span className="leading-[1.35] font-[650] wrap-anywhere">
-                {pinned ? '[pinned] ' : ''}
-                {name}
-              </span>
-              <small className="text-muted-foreground">{kind}</small>
-            </button>
-          </li>
-        ))}
-        {childFolders.length === 0 && documents.length === 0 && (
-          <li className="px-1 py-2 text-[0.85rem] text-muted-foreground">Empty folder</li>
-        )}
-      </ul>
+      <DocumentTree
+        projectId={projectId}
+        folders={folders}
+        documents={documents}
+        selectedId={selectedId}
+        report={report}
+        onOpenFolder={onOpenFolder}
+        onSelect={onSelect}
+      />
     </aside>
   )
 }

@@ -1,5 +1,8 @@
+import { Trash } from 'lucide-react'
+
 import { withToken, type DocumentAttachment } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { attachmentPath, isImage } from '../model/document-text'
 
@@ -18,15 +21,22 @@ export const AttachmentList = ({ projectId, attachments, onInsert, onRemove }: P
         return (
           <div key={attachment.id} className="grid w-[140px] gap-[0.35rem]">
             {isImage(attachment) ? (
-              <button
-                type="button"
-                title="Insert into doc"
-                disabled={onInsert === undefined}
-                className="block h-24 overflow-hidden rounded-md border border-border bg-background"
-                onClick={() => onInsert?.(attachment)}
-              >
-                <img src={url} alt={attachment.name} className="size-full object-cover" />
-              </button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label="Insert into doc"
+                      disabled={onInsert === undefined}
+                      className="block h-24 overflow-hidden rounded-md border border-border bg-background"
+                      onClick={() => onInsert?.(attachment)}
+                    />
+                  }
+                >
+                  <img src={url} alt={attachment.name} className="size-full object-cover" />
+                </TooltipTrigger>
+                <TooltipContent>Insert into doc</TooltipContent>
+              </Tooltip>
             ) : (
               <a
                 href={url}
@@ -43,9 +53,10 @@ export const AttachmentList = ({ projectId, attachments, onInsert, onRemove }: P
                 <Button
                   variant="outline"
                   size="xs"
-                  className="self-start"
+                  className="self-start [&_svg]:size-3"
                   onClick={() => onRemove(attachment)}
                 >
+                  <Trash />
                   Remove
                 </Button>
               )}
