@@ -39,16 +39,18 @@ export const Members = ({ projectId, report }: Props) => {
   })
 
   return (
-    <Panel>
-      <h2 className="my-4">Members</h2>
+    <Panel className="gap-3">
+      <h2 className="text-base font-semibold">Members</h2>
       <ul className="grid gap-2">
         {members.map((member) => (
           <li
             key={member.user_id}
-            className="grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-md border border-border bg-background px-[0.6rem] py-2"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border bg-background px-[0.6rem] py-2"
           >
-            <strong>{member.name}</strong>
-            <span className="text-muted-foreground">{member.email}</span>
+            <div className="min-w-0 wrap-anywhere">
+              <strong>{member.name}</strong>
+              <p className="text-sm text-muted-foreground">{member.email}</p>
+            </div>
             <Badge>{member.role}</Badge>
           </li>
         ))}
@@ -56,7 +58,13 @@ export const Members = ({ projectId, report }: Props) => {
       <form.AppForm>
         <form.FormElement className="flex flex-wrap items-center gap-[0.45rem]">
           <form.AppField name="email">
-            {(field) => <field.TextField type="email" placeholder="colleague@email.com" />}
+            {(field) => (
+              <field.TextField
+                type="email"
+                aria-label="Member email"
+                placeholder="colleague@email.com"
+              />
+            )}
           </form.AppField>
           <form.SubmitButton>Add member</form.SubmitButton>
         </form.FormElement>

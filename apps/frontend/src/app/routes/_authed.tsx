@@ -1,11 +1,15 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { accountQueries, ApiError } from '@/shared/api'
+import { accountQueries, ApiError, projectQueries } from '@/shared/api'
 import { clearToken, getToken } from '@/shared/auth'
+
+import { AuthedLayout } from '../layouts/authed-layout'
 
 const UNAUTHORIZED = 401
 
 export const Route = createFileRoute('/_authed')({
+  component: AuthedLayout,
+  loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(projectQueries.list()),
   beforeLoad: async ({ context: { queryClient } }) => {
     if (getToken() === null) throw redirect({ to: '/login' })
     try {

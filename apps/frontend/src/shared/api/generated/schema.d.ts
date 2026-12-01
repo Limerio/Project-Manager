@@ -497,6 +497,22 @@ export interface paths {
         patch: operations["update_roadmap_item"];
         trace?: never;
     };
+    "/api/projects/{project_id}/sprint-automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_sprint_automation"];
+        put: operations["save_sprint_automation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/sprints": {
         parameters: {
             query?: never;
@@ -1177,6 +1193,10 @@ export interface components {
             starts_on: string | null;
             status: components["schemas"]["SprintStatus"];
         };
+        SprintAutomation: {
+            /** Format: int32 */
+            duration_days: number;
+        };
         SprintDetail: components["schemas"]["Sprint"] & {
             objectives: components["schemas"]["SprintObjective"][];
         };
@@ -1397,6 +1417,7 @@ export type RoadmapItem = components['schemas']['RoadmapItem'];
 export type RoadmapStatus = components['schemas']['RoadmapStatus'];
 export type SpecCriterion = components['schemas']['SpecCriterion'];
 export type Sprint = components['schemas']['Sprint'];
+export type SprintAutomation = components['schemas']['SprintAutomation'];
 export type SprintDetail = components['schemas']['SprintDetail'];
 export type SprintObjective = components['schemas']['SprintObjective'];
 export type SprintStatus = components['schemas']['SprintStatus'];
@@ -2896,6 +2917,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoadmapItem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_sprint_automation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintAutomation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_sprint_automation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SprintAutomation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintAutomation"];
                 };
             };
             /** @description Error */

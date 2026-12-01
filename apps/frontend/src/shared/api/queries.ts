@@ -25,6 +25,8 @@ export const projectQueries = {
 }
 
 export const sprintQueries = {
+  automation: (projectId: string) =>
+    $api.queryOptions('get', '/api/projects/{project_id}/sprint-automation', inProject(projectId)),
   list: (projectId: string) =>
     $api.queryOptions('get', '/api/projects/{project_id}/sprints', inProject(projectId)),
   detail: (projectId: string, sprintId: string) =>

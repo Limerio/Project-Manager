@@ -331,6 +331,12 @@ pub struct UpdateTaskRequest {
     pub sprint_id: Option<Option<Uuid>>,
 }
 
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+pub struct SprintAutomation {
+    #[schema(minimum = 0, maximum = 90)]
+    pub duration_days: i32,
+}
+
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateSprintRequest {
     pub name: String,

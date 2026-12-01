@@ -2205,6 +2205,94 @@
         }
       }
     },
+    "/api/projects/{project_id}/sprint-automation": {
+      "get": {
+        "tags": [
+          "sprints"
+        ],
+        "operationId": "get_sprint_automation",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintAutomation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "sprints"
+        ],
+        "operationId": "save_sprint_automation",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SprintAutomation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintAutomation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/sprints": {
       "get": {
         "tags": [
@@ -5104,6 +5192,20 @@
           },
           "status": {
             "$ref": "#/components/schemas/SprintStatus"
+          }
+        }
+      },
+      "SprintAutomation": {
+        "type": "object",
+        "required": [
+          "duration_days"
+        ],
+        "properties": {
+          "duration_days": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 90,
+            "minimum": 0
           }
         }
       },

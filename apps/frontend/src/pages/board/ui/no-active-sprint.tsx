@@ -1,17 +1,32 @@
+import { CalendarDays } from 'lucide-react'
+
 import { ButtonLink } from '@/shared/ui/button-link'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/shared/ui/empty'
 
 interface Props {
   projectId: string
 }
 
 export const NoActiveSprint = ({ projectId }: Props) => (
-  <div className="grid min-h-0 flex-1 place-content-center justify-items-center gap-[0.55rem] px-5 py-8 text-center">
-    <h2 className="text-[1.35rem] tracking-[-0.02em]">No sprints started yet</h2>
-    <p className="max-w-[28rem] text-muted-foreground">
-      Start a sprint to open the board and work tasks for it.
-    </p>
-    <ButtonLink className="mt-[0.55rem]" to="/projects/$projectId/sprints" params={{ projectId }}>
-      Go to Sprints
-    </ButtonLink>
-  </div>
+  <Empty>
+    <EmptyHeader>
+      <EmptyMedia variant="icon" className="size-12 bg-secondary">
+        <CalendarDays aria-hidden="true" className="size-5" />
+      </EmptyMedia>
+      <EmptyTitle className="text-xl font-semibold">No sprints started yet</EmptyTitle>
+      <EmptyDescription>Start a sprint to open the board and work on its tasks.</EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent>
+      <ButtonLink to="/projects/$projectId/sprints" params={{ projectId }}>
+        Go to Sprints
+      </ButtonLink>
+    </EmptyContent>
+  </Empty>
 )
