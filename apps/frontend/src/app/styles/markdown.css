@@ -1,0 +1,194 @@
+@layer components {
+  .markdown {
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+  }
+
+  .markdown :is(h1, h2, h3, h4) {
+    margin: 0.83em 0;
+  }
+
+  .markdown :is(p, ul, ol, blockquote, pre) {
+    margin: 1em 0;
+  }
+
+  .markdown ul {
+    padding-left: 2.5rem;
+    list-style: disc;
+  }
+
+  .markdown ol {
+    padding-left: 2.5rem;
+    list-style: decimal;
+  }
+
+  .markdown blockquote {
+    padding-left: 1rem;
+    border-left: 2px solid var(--border);
+  }
+
+  .markdown a {
+    color: var(--brand);
+  }
+
+  .markdown a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .markdown table {
+    width: 100%;
+    margin: 0.85em 0;
+    overflow: hidden;
+    font-size: 0.95em;
+    border: 1px solid var(--border);
+    border-collapse: collapse;
+    border-radius: var(--radius);
+  }
+
+  .markdown thead {
+    background: var(--secondary);
+  }
+
+  .markdown :is(th, td) {
+    padding: 0.55rem 0.7rem;
+    text-align: left;
+    vertical-align: top;
+    border: 1px solid var(--border);
+  }
+
+  .markdown th {
+    font-weight: 650;
+    color: var(--foreground);
+  }
+
+  .markdown tbody tr:nth-child(even) {
+    background: color-mix(in oklab, var(--secondary) 55%, transparent);
+  }
+
+  .markdown td {
+    color: color-mix(in oklab, var(--foreground) 92%, var(--muted-foreground));
+  }
+
+  .markdown .contains-task-list {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.75em 0;
+    padding-left: 0.15rem;
+    list-style: none;
+  }
+
+  .markdown .task-list-item {
+    display: flex;
+    gap: 0.55rem;
+    align-items: flex-start;
+    padding: 0.35rem 0.55rem;
+    list-style: none;
+    background: color-mix(in oklab, var(--secondary) 70%, transparent);
+    border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+    border-radius: var(--radius);
+  }
+
+  .markdown .task-list-item:has(:checked) {
+    opacity: 0.72;
+  }
+
+  .markdown .task-list-item:has(:checked) > :not(input) {
+    color: var(--muted-foreground);
+    text-decoration: line-through;
+  }
+
+  .markdown input[type='checkbox'] {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.05rem;
+    height: 1.05rem;
+    margin: 0.2rem 0 0;
+    cursor: default;
+    appearance: none;
+    background: var(--background);
+    border: 1.5px solid color-mix(in oklab, var(--brand) 55%, var(--border));
+    border-radius: 3px;
+  }
+
+  .markdown input[type='checkbox']:checked {
+    background: var(--brand);
+    border-color: var(--brand);
+  }
+
+  .markdown input[type='checkbox']:checked::after {
+    width: 0.28rem;
+    height: 0.5rem;
+    content: '';
+    border: solid var(--brand-foreground);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-0.5px, -1px);
+  }
+  .markdown-document {
+    padding: 1.5rem 1.75rem;
+    overflow: auto;
+    font-size: 1.05rem;
+    line-height: 1.75;
+  }
+
+  .markdown-document :is(h1, h2, h3) {
+    margin: 1.25em 0 0.5em;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  .markdown-document h1 {
+    margin-top: 0;
+    font-size: 1.85rem;
+  }
+
+  .markdown-document h2 {
+    font-size: 1.4rem;
+  }
+
+  .markdown-document h3 {
+    font-size: 1.15rem;
+  }
+
+  .markdown-document :is(p, ul, ol) {
+    margin: 0.75em 0;
+  }
+
+  .markdown-document code {
+    padding: 0.1em 0.35em;
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 3px;
+  }
+
+  .markdown-document pre {
+    padding: 1rem;
+    overflow: auto;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .markdown-document pre code {
+    padding: 0;
+    background: transparent;
+  }
+
+  .markdown-document img {
+    max-width: 100%;
+    margin: 0.75rem 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .markdown-document table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-radius: 6px;
+  }
+}

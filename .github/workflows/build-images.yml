@@ -33,7 +33,8 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: ./backend
+          context: .
+          file: apps/backend/Dockerfile
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner }}/project-manager-backend:${{ steps.meta.outputs.tag }}
@@ -65,7 +66,8 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: ./frontend
+          context: .
+          file: apps/frontend/Dockerfile
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner }}/project-manager-frontend:${{ steps.meta.outputs.tag }}

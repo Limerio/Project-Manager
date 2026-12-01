@@ -1,0 +1,128 @@
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { cn } from 'cn'
+
+import { FeatureChip } from '@/entities/task'
+import type { Feature, ProjectMember, Task, TaskPriority } from '@/shared/api'
+import { initials } from '@/shared/lib/initials'
+import { pluralize } from '@/shared/lib/pluralize'
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+
+import { TaskNumber } from './task-number'
+
+const PRIORITY_COLORS: Partial<Record<TaskPriority, string>> = {
+  urgent: 'text-warning',
+  high: 'text-warning',
+  low: 'text-muted-foreground',
+}
+
+const MAX_DOTS = 3
+
+interface Props {
+  task: Task
+  features: readonly Feature[]
+  assignee: ProjectMember | undefined
+  commitCount: number
+  onOpen: () => void
+  onDelete?: () => void
+}
+
+export const TaskCard = ({ task, features, assignee, commitCount, onOpen, onDelete }: Props) => {
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: task.id,
+  })
+  const { goal, criteria } = task.spec
+  const [mainFeature, ...otherFeatures] = features
+  const hiddenCount = otherFeatures.length - MAX_DOTS
+
+  return (
+    <article
+      ref={setNodeRef}
+      {...listeners}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn(
+        'group/card relative grid cursor-grab gap-[0.35rem] rounded-md border border-border bg-secondary p-[0.7rem] transition-colors duration-100 select-none hover:border-border-strong',
+        isDragging && 'opacity-35',
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <TaskNumber task={task} />
+        <div className="inline-flex items-center gap-[0.35rem]">
+          <span
+            className={cn(
+              'text-[0.66rem] font-bold tracking-[0.05em] uppercase',
+              PRIORITY_COLORS[task.priority],
+            )}
+          >
+            {task.priority}
+          </span>
+          {onDelete && (
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Delete task"
+              aria-label="Delete task"
+              className="relative z-1 opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 hover:bg-destructive/12 hover:text-destructive"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation()
+                onDelete()
+              }}
+            >
+              ×
+            </Button>
+          )}
+        </div>
+      </div>
+      <h3 className="text-[0.95rem] font-[650] tracking-[-0.015em]">
+        <button type="button" className="text-left after:absolute after:inset-0" onClick={onOpen}>
+          {task.title}
+        </button>
+      </h3>
+      {goal !== '' && <p className="text-[0.82rem] text-muted-foreground">{goal}</p>}
+      {(commitCount > 0 || criteria.length > 0) && (
+        <div className="inline-flex flex-wrap gap-[0.3rem]">
+          {commitCount > 0 && <Badge>{pluralize(commitCount, 'commit')}</Badge>}
+          {criteria.length > 0 && (
+            <Badge>
+              {criteria.filter(({ done }) => done).length}/{criteria.length} criteria
+            </Badge>
+          )}
+        </div>
+      )}
+      <div className="mt-[0.15rem] flex min-h-[1.4rem] items-center justify-between gap-2">
+        <div
+          className="inline-flex min-w-0 flex-1 items-center gap-[0.35rem] overflow-hidden"
+          title={features.map(({ name }) => name).join(', ')}
+        >
+          {mainFeature && <FeatureChip feature={mainFeature} />}
+          {otherFeatures.length > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-[0.2rem]">
+              {otherFeatures.slice(0, MAX_DOTS).map(({ id, color }) => (
+                <span
+                  key={id}
+                  className="size-2 rounded-full inset-ring-1 inset-ring-white/12"
+                  style={{ background: color }}
+                />
+              ))}
+              {hiddenCount > 0 && (
+                <span className="text-[0.65rem] leading-none font-bold text-muted-foreground">
+                  +{hiddenCount}
+                </span>
+              )}
+            </span>
+          )}
+        </div>
+        {assignee && (
+          <span
+            className="inline-grid size-[22px] shrink-0 place-items-center rounded-md border border-brand/30 bg-brand-soft text-[0.6rem] font-bold text-brand"
+            title={assignee.name}
+          >
+            {initials(assignee.name)}
+          </span>
+        )}
+      </div>
+    </article>
+  )
+}

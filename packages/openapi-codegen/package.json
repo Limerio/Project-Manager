@@ -1,0 +1,25 @@
+{
+  "name": "@project-manager/openapi-codegen",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Generates the frontend API types from the backend OpenAPI contract",
+  "bin": {
+    "openapi-codegen": "./src/cli.ts"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/generate.ts",
+    "./vite": "./src/vite-plugin.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vite": "^8.4.0"
+  }
+}

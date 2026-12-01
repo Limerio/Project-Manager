@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: false
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --config.runtime-on-fail=ignore
+      - name: Format
+        run: pnpm --filter "./apps/frontend" run format:check
+      - name: Lint
+        run: pnpm --filter "./apps/frontend" run lint
+      - name: Typecheck
+        run: pnpm --filter "./apps/frontend" --filter "./packages/*" run typecheck
+      - name: Test
+        run: pnpm --filter "./apps/frontend" run test
+      - name: Build
+        run: pnpm --filter "./apps/frontend" run build
+      - name: API types match the contract
+        run: |
+          pnpm --filter "./apps/frontend" run openapi
+          git diff --exit-code -- apps/frontend/src/shared/api/generated
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v6
+        with:
+          path: target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Format
+        run: pnpm --filter "./apps/backend" run format:check
+      - name: Lint
+        run: pnpm --filter "./apps/backend" run lint
+      - name: Typecheck
+        run: pnpm --filter "./apps/backend" run typecheck
+      - name: Test
+        run: pnpm --filter "./apps/backend" run test
+      - name: Build
+        run: pnpm --filter "./apps/backend" run build
+      - name: Contract matches the code
+        run: |
+          pnpm --filter "./apps/backend" run openapi
+          git diff --exit-code -- apps/backend/openapi.json

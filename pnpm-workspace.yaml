@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+cargo:
+  enabled: true
+
+catalog:
+  '@types/node': ^24.19.4
+  typescript: ~7.0.2
