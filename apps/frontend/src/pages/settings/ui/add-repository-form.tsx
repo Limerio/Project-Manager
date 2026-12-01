@@ -57,7 +57,7 @@ export const AddRepositoryForm = ({ projectId, report }: Props) => {
 
   return (
     <form.AppForm>
-      <form.FormElement className="my-3 grid gap-[0.45rem]">
+      <form.FormElement className="grid gap-3 border-t border-border pt-3">
         <form.AppField name="kind" listeners={{ onChange: () => form.resetField('location') }}>
           {(field) => (
             <div className="flex gap-[0.45rem]">
@@ -76,17 +76,19 @@ export const AddRepositoryForm = ({ projectId, report }: Props) => {
         </form.AppField>
         <form.Subscribe selector={({ values }) => KINDS[values.kind]}>
           {({ label, placeholder, namePlaceholder }) => (
-            <>
+            <div className="grid gap-3 sm:grid-cols-2">
               <form.AppField name="name">
                 {(field) => <field.TextField label="Label" placeholder={namePlaceholder} />}
               </form.AppField>
               <form.AppField name="location">
                 {(field) => <field.TextField label={label} placeholder={placeholder} />}
               </form.AppField>
-            </>
+            </div>
           )}
         </form.Subscribe>
-        <form.SubmitButton>Add repository</form.SubmitButton>
+        <div>
+          <form.SubmitButton>Add repository</form.SubmitButton>
+        </div>
       </form.FormElement>
     </form.AppForm>
   )

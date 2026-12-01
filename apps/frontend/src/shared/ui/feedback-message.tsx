@@ -11,7 +11,13 @@ export const FeedbackMessage = ({ feedback, className }: Props) =>
   feedback === null ? null : (
     <p
       role={feedback.kind === 'error' ? 'alert' : 'status'}
-      className={cn(feedback.kind === 'error' ? 'text-destructive' : 'text-brand', className)}
+      className={cn(
+        feedback.kind === 'error' ? 'text-destructive' : 'text-brand',
+        feedback.kind === 'success' &&
+          feedback.entrance === 'fade' &&
+          'transition-opacity duration-[125ms] ease-[var(--ease-out)] motion-reduce:duration-100 starting:opacity-0',
+        className,
+      )}
     >
       {feedback.message}
     </p>

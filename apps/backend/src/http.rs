@@ -50,6 +50,7 @@ models!(
     ProjectMemberView,
     ProjectRepo,
     RoadmapItem,
+    SprintAutomation,
     SprintDetail,
     SprintObjective,
     StartOAuthResponse,

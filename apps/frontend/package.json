@@ -12,7 +12,6 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "typecheck": "tsc -b",
     "test": "node --test \"oxlint-plugin/**/*.test.ts\""
   },
   "dependencies": {
@@ -22,6 +21,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/geist": "^5",
     "@fontsource-variable/jetbrains-mono": "^5",
+    "@pierre/trees": "^1.0.0",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",

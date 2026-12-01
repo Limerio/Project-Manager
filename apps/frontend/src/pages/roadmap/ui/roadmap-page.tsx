@@ -8,7 +8,6 @@ import { useFeedback } from '@/shared/lib/use-feedback'
 import { Button } from '@/shared/ui/button'
 import { FeedbackMessage } from '@/shared/ui/feedback-message'
 import { Panel } from '@/shared/ui/panel'
-import { ProjectTopbar } from '@/shared/ui/project-topbar'
 
 import { isDated } from '../model/gantt'
 import { CreateMilestoneForm } from './create-milestone-form'
@@ -24,6 +23,7 @@ export const RoadmapPage = () => {
   const { data: sprints } = useSuspenseQuery(sprintQueries.list(projectId))
   const { feedback, report } = useFeedback()
   const [isCreating, setIsCreating] = useState(false)
+  const [animateCreateForm, setAnimateCreateForm] = useState(false)
   const [isGanttShown, setIsGanttShown] = useState(false)
 
   const generateGantt = () => {
@@ -35,8 +35,7 @@ export const RoadmapPage = () => {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <ProjectTopbar projectId={projectId} title="Roadmap" />
+    <div className="flex flex-1 flex-col">
       <main className="mx-auto grid w-[min(1120px,100%)] gap-5 px-[1.35rem] pt-[1.6rem] pb-12">
         <section className="relative flex items-end justify-between gap-6 overflow-hidden rounded-2xl border border-border bg-[linear-gradient(135deg,rgba(61,220,151,0.08),transparent_42%),linear-gradient(180deg,var(--card),var(--secondary))] px-6 py-[1.4rem] after:pointer-events-none after:absolute after:right-[-10%] after:bottom-[-40%] after:size-[280px] after:bg-[radial-gradient(circle,rgba(61,220,151,0.16),transparent_68%)] max-[800px]:flex-col max-[800px]:items-stretch">
           <div>
@@ -55,8 +54,12 @@ export const RoadmapPage = () => {
             <Button onClick={generateGantt}>Generate Gantt</Button>
             <Button
               variant="outline"
+              className="border-white aria-expanded:border-white"
               aria-expanded={isCreating}
-              onClick={() => setIsCreating((isOpen) => !isOpen)}
+              onClick={(event) => {
+                setAnimateCreateForm(event.detail > 0)
+                setIsCreating((isOpen) => !isOpen)
+              }}
             >
               {isCreating ? 'Cancel' : '+ Milestone'}
             </Button>
@@ -66,13 +69,21 @@ export const RoadmapPage = () => {
         <FeedbackMessage feedback={feedback} className="my-4" />
 
         {isCreating && (
-          <CreateMilestoneForm
-            projectId={projectId}
-            sprints={sprints}
-            milestoneCount={items.length}
-            report={report}
-            onClose={() => setIsCreating(false)}
-          />
+          <div
+            className={
+              animateCreateForm
+                ? 'transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity motion-reduce:duration-100 starting:-translate-y-1 starting:opacity-0 motion-reduce:starting:translate-y-0'
+                : undefined
+            }
+          >
+            <CreateMilestoneForm
+              projectId={projectId}
+              sprints={sprints}
+              milestoneCount={items.length}
+              report={report}
+              onClose={() => setIsCreating(false)}
+            />
+          </div>
         )}
         {isGanttShown && (
           <Panel>

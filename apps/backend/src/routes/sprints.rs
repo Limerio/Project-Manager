@@ -1,4 +1,5 @@
 use axum::extract::{Path, State};
+use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::{
@@ -7,15 +8,129 @@ use crate::{
     events::ProjectEvent,
     http::Json,
     models::{
-        CreateObjectiveRequest, CreateSprintRequest, OkResponse, Sprint, SprintDetail,
-        SprintObjective, UpdateObjectiveRequest, UpdateSprintRequest,
+        CreateObjectiveRequest, CreateSprintRequest, OkResponse, Sprint, SprintAutomation,
+        SprintDetail, SprintObjective, UpdateObjectiveRequest, UpdateSprintRequest,
     },
     state::AppState,
-    vocabulary::SprintStatus,
+    vocabulary::{MemberRole, SprintStatus},
 };
 
 const SPRINT_COLS: &str = "id, project_id, name, goal, status, starts_on, ends_on,
                 started_at, ended_at, created_at";
+
+async fn lock_sprint_schedule(
+    tx: &mut Transaction<'_, Postgres>,
+    project_id: Uuid,
+) -> AppResult<i32> {
+    Ok(sqlx::query_scalar(
+        "SELECT sprint_duration_days FROM projects WHERE id = $1 FOR NO KEY UPDATE",
+    )
+    .bind(project_id)
+    .fetch_one(&mut **tx)
+    .await?)
+}
+
+async fn lock_sprint_status(
+    tx: &mut Transaction<'_, Postgres>,
+    project_id: Uuid,
+    sprint_id: Uuid,
+) -> AppResult<SprintStatus> {
+    sqlx::query_scalar("SELECT status FROM sprints WHERE id = $1 AND project_id = $2 FOR UPDATE")
+        .bind(sprint_id)
+        .bind(project_id)
+        .fetch_optional(&mut **tx)
+        .await?
+        .ok_or(AppError::NotFound)
+}
+
+async fn plan_next_sprint(
+    tx: &mut Transaction<'_, Postgres>,
+    project_id: Uuid,
+    duration_days: i32,
+) -> AppResult<Option<SprintDetail>> {
+    if duration_days == 0 {
+        return Ok(None);
+    }
+
+    let sprint = sqlx::query_as::<_, Sprint>(&format!(
+        "WITH schedule AS (
+            SELECT GREATEST(
+                CURRENT_DATE,
+                MAX(COALESCE(ends_on + 1, starts_on + $2, CURRENT_DATE + $2))
+                    FILTER (WHERE status = 'active')
+            ) AS start_date
+            FROM sprints WHERE project_id = $1
+            HAVING COUNT(*) FILTER (WHERE status = 'planned') = 0
+         )
+         INSERT INTO sprints (project_id, name, starts_on, ends_on)
+         SELECT $1, 'Sprint ' || to_char(start_date, 'YYYY-MM-DD'),
+                start_date, start_date + ($2 - 1)
+         FROM schedule
+         RETURNING {SPRINT_COLS}"
+    ))
+    .bind(project_id)
+    .bind(duration_days)
+    .fetch_optional(&mut **tx)
+    .await?;
+
+    Ok(sprint.map(|sprint| SprintDetail {
+        sprint,
+        objectives: Vec::new(),
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/projects/{project_id}/sprint-automation",
+    tag = "sprints"
+)]
+pub async fn get_sprint_automation(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(project_id): Path<Uuid>,
+) -> AppResult<Json<SprintAutomation>> {
+    require_member(&state, project_id, user.id).await?;
+    let duration_days =
+        sqlx::query_scalar("SELECT sprint_duration_days FROM projects WHERE id = $1")
+            .bind(project_id)
+            .fetch_one(&state.db)
+            .await?;
+    Ok(Json(SprintAutomation { duration_days }))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/projects/{project_id}/sprint-automation",
+    tag = "sprints"
+)]
+pub async fn save_sprint_automation(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(project_id): Path<Uuid>,
+    Json(settings): Json<SprintAutomation>,
+) -> AppResult<Json<SprintAutomation>> {
+    if require_member(&state, project_id, user.id).await? != MemberRole::Owner {
+        return Err(AppError::Forbidden);
+    }
+    if !(0..=90).contains(&settings.duration_days) {
+        return Err(AppError::BadRequest(
+            "Sprint duration must be between 0 and 90 days".into(),
+        ));
+    }
+
+    let mut tx = state.db.begin().await?;
+    sqlx::query("UPDATE projects SET sprint_duration_days = $2 WHERE id = $1")
+        .bind(project_id)
+        .bind(settings.duration_days)
+        .execute(&mut *tx)
+        .await?;
+    let planned = plan_next_sprint(&mut tx, project_id, settings.duration_days).await?;
+    tx.commit().await?;
+    if let Some(sprint) = planned {
+        state.broadcast(project_id, ProjectEvent::SprintCreated { sprint });
+    }
+    Ok(Json(settings))
+}
 
 async fn load_objectives(state: &AppState, sprint_id: Uuid) -> AppResult<Vec<SprintObjective>> {
     Ok(sqlx::query_as::<_, SprintObjective>(
@@ -92,6 +207,8 @@ pub async fn create_sprint(
         }
     }
 
+    let mut tx = state.db.begin().await?;
+    lock_sprint_schedule(&mut tx, project_id).await?;
     let sprint = sqlx::query_as::<_, Sprint>(&format!(
         "INSERT INTO sprints (project_id, name, goal, starts_on, ends_on)
          VALUES ($1, $2, $3, $4, $5)
@@ -102,7 +219,7 @@ pub async fn create_sprint(
     .bind(body.goal.unwrap_or_default())
     .bind(body.starts_on)
     .bind(body.ends_on)
-    .fetch_one(&state.db)
+    .fetch_one(&mut *tx)
     .await?;
 
     if let Some(titles) = body.objectives {
@@ -117,11 +234,12 @@ pub async fn create_sprint(
             .bind(sprint.id)
             .bind(title)
             .bind(i as f64)
-            .execute(&state.db)
+            .execute(&mut *tx)
             .await?;
         }
     }
 
+    tx.commit().await?;
     let detail = load_detail(&state, project_id, sprint.id).await?;
     state.broadcast(
         project_id,
@@ -223,15 +341,9 @@ pub async fn delete_sprint(
     Path((project_id, sprint_id)): Path<(Uuid, Uuid)>,
 ) -> AppResult<Json<OkResponse>> {
     require_member(&state, project_id, user.id).await?;
-    let status: Option<(SprintStatus,)> =
-        sqlx::query_as("SELECT status FROM sprints WHERE id = $1 AND project_id = $2")
-            .bind(sprint_id)
-            .bind(project_id)
-            .fetch_optional(&state.db)
-            .await?;
-    let Some((status,)) = status else {
-        return Err(AppError::NotFound);
-    };
+    let mut tx = state.db.begin().await?;
+    lock_sprint_schedule(&mut tx, project_id).await?;
+    let status = lock_sprint_status(&mut tx, project_id, sprint_id).await?;
     if status == SprintStatus::Active {
         return Err(AppError::BadRequest(
             "end the active sprint before deleting".into(),
@@ -240,8 +352,9 @@ pub async fn delete_sprint(
     sqlx::query("DELETE FROM sprints WHERE id = $1 AND project_id = $2")
         .bind(sprint_id)
         .bind(project_id)
-        .execute(&state.db)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     state.broadcast(project_id, ProjectEvent::SprintDeleted { sprint_id });
     Ok(Json(OkResponse { ok: true }))
 }
@@ -257,18 +370,21 @@ pub async fn start_sprint(
     Path((project_id, sprint_id)): Path<(Uuid, Uuid)>,
 ) -> AppResult<Json<SprintDetail>> {
     require_member(&state, project_id, user.id).await?;
-    let existing = load_detail(&state, project_id, sprint_id).await?;
-    if existing.sprint.status != SprintStatus::Planned {
+    let mut tx = state.db.begin().await?;
+    let duration_days = lock_sprint_schedule(&mut tx, project_id).await?;
+    let status = lock_sprint_status(&mut tx, project_id, sprint_id).await?;
+    if status != SprintStatus::Planned {
         return Err(AppError::BadRequest(
             "only planned sprints can be started".into(),
         ));
     }
-    let active: Option<(Uuid,)> =
-        sqlx::query_as("SELECT id FROM sprints WHERE project_id = $1 AND status = 'active'")
-            .bind(project_id)
-            .fetch_optional(&state.db)
-            .await?;
-    if active.is_some() {
+    let active: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sprints WHERE project_id = $1 AND status = 'active')",
+    )
+    .bind(project_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if active {
         return Err(AppError::BadRequest(
             "another sprint is already active — end it first".into(),
         ));
@@ -281,8 +397,13 @@ pub async fn start_sprint(
     )
     .bind(sprint_id)
     .bind(project_id)
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await?;
+    let planned = plan_next_sprint(&mut tx, project_id, duration_days).await?;
+    tx.commit().await?;
+    if let Some(sprint) = planned {
+        state.broadcast(project_id, ProjectEvent::SprintCreated { sprint });
+    }
 
     let detail = load_detail(&state, project_id, sprint_id).await?;
     state.broadcast(
@@ -305,30 +426,36 @@ pub async fn end_sprint(
     Path((project_id, sprint_id)): Path<(Uuid, Uuid)>,
 ) -> AppResult<Json<SprintDetail>> {
     require_member(&state, project_id, user.id).await?;
-    let existing = load_detail(&state, project_id, sprint_id).await?;
-    if existing.sprint.status != SprintStatus::Active {
+    let mut tx = state.db.begin().await?;
+    let duration_days = lock_sprint_schedule(&mut tx, project_id).await?;
+    if lock_sprint_status(&mut tx, project_id, sprint_id).await? != SprintStatus::Active {
         return Err(AppError::BadRequest(
             "only the active sprint can be ended".into(),
         ));
     }
-
-    sqlx::query(
+    let sprint = sqlx::query_as::<_, Sprint>(&format!(
         "UPDATE sprints SET status = 'completed', ended_at = NOW(),
             ends_on = COALESCE(ends_on, CURRENT_DATE)
-         WHERE id = $1 AND project_id = $2",
-    )
+         WHERE id = $1 AND project_id = $2 AND status = 'active'
+         RETURNING {SPRINT_COLS}"
+    ))
     .bind(sprint_id)
     .bind(project_id)
-    .execute(&state.db)
+    .fetch_one(&mut *tx)
     .await?;
-
-    let detail = load_detail(&state, project_id, sprint_id).await?;
+    let planned = plan_next_sprint(&mut tx, project_id, duration_days).await?;
+    tx.commit().await?;
+    let objectives = load_objectives(&state, sprint_id).await?;
+    let detail = SprintDetail { sprint, objectives };
     state.broadcast(
         project_id,
         ProjectEvent::SprintEnded {
             sprint: detail.clone(),
         },
     );
+    if let Some(sprint) = planned {
+        state.broadcast(project_id, ProjectEvent::SprintCreated { sprint });
+    }
     Ok(Json(detail))
 }
 

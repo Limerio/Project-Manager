@@ -5,7 +5,6 @@ import { useMemo, useState } from 'react'
 import { projectQueries, sprintQueries } from '@/shared/api'
 import { useFeedback } from '@/shared/lib/use-feedback'
 import { FeedbackMessage } from '@/shared/ui/feedback-message'
-import { ProjectTopbar } from '@/shared/ui/project-topbar'
 
 import { SprintDetails } from './sprint-details'
 import { SprintSidebar } from './sprint-sidebar'
@@ -33,8 +32,7 @@ export const SprintsPage = () => {
     sprints[0]
 
   return (
-    <div className="flex min-h-screen flex-col overflow-hidden">
-      <ProjectTopbar projectId={projectId} title="Sprints" />
+    <div className="flex flex-1 flex-col overflow-hidden">
       <main className="grid min-h-0 w-full flex-1 grid-cols-[minmax(240px,280px)_minmax(0,1fr)] border-t border-border max-[800px]:grid-cols-1 max-[800px]:grid-rows-[auto_1fr]">
         <SprintSidebar
           projectId={projectId}

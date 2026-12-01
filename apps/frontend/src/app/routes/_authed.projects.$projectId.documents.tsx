@@ -7,7 +7,7 @@ export const Route = createFileRoute('/_authed/projects/$projectId/documents')({
   loader: ({ context: { queryClient }, params: { projectId } }) =>
     Promise.all([
       queryClient.ensureQueryData(documentQueries.folders(projectId)),
-      queryClient.ensureQueryData(documentQueries.inFolder(projectId, null)),
+      queryClient.ensureQueryData(documentQueries.all(projectId)),
     ]),
   component: DocumentsPage,
 })

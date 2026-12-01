@@ -19,11 +19,7 @@ export const Repositories = ({ projectId, report }: Props) => {
   const path = { project_id: projectId }
   const sync = $api.useMutation('post', '/api/projects/{project_id}/commits/sync', {
     onMutate: report.clear,
-    onSuccess: async ({ synced, errors }) => {
-      await queryClient.invalidateQueries(projectQueries.commitCounts(projectId))
-      const details = errors.length > 0 ? ` (${errors.length} repo error(s))` : ''
-      report.success(`Synced ${synced} commits${details}`)
-    },
+    onSuccess: () => queryClient.invalidateQueries(projectQueries.commitCounts(projectId)),
     onError: report.failure,
   })
   const remove = $api.useMutation('delete', '/api/projects/{project_id}/repos/{repo_id}', {
@@ -36,20 +32,33 @@ export const Repositories = ({ projectId, report }: Props) => {
   })
 
   return (
-    <Panel>
+    <Panel className="gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="my-4">Repositories</h2>
+        <h2 className="text-base font-semibold">Repositories</h2>
         <Button
           variant="outline"
           disabled={repos.length === 0 || sync.isPending}
-          onClick={() => sync.mutate({ params: { path } })}
+          onClick={(event) => {
+            const pointer = event.detail > 0
+            sync.mutate(
+              { params: { path } },
+              {
+                onSuccess: ({ synced, errors }) => {
+                  const details = errors.length > 0 ? ` (${errors.length} repo error(s))` : ''
+                  report.success(
+                    `Synced ${synced} commits${details}`,
+                    pointer && errors.length === 0 ? 'fade' : undefined,
+                  )
+                },
+              },
+            )
+          }}
         >
           Sync all
         </Button>
       </div>
-      <p className="mb-4 text-muted-foreground">
-        Add as many GitHub or local repos as you need. Commits mentioning <code>TASK-123</code> or{' '}
-        <code>#123</code> auto-link to tasks on sync.
+      <p className="text-sm text-muted-foreground">
+        Commits mentioning <code>TASK-123</code> or <code>#123</code> auto-link to tasks on sync.
       </p>
       <ul className="grid gap-2">
         {repos.length === 0 && <li className="text-muted-foreground">No repositories yet.</li>}
@@ -58,7 +67,7 @@ export const Repositories = ({ projectId, report }: Props) => {
             key={repo.id}
             className="flex items-start justify-between gap-3 rounded-md border border-border bg-background px-3 py-[0.65rem]"
           >
-            <div>
+            <div className="min-w-0 wrap-anywhere">
               <strong>{repo.name}</strong>
               <Badge className="ml-[0.35rem]">{repo.kind}</Badge>
               <p className="mt-1 font-mono text-[0.8rem] break-all text-muted-foreground">

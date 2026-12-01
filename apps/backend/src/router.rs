@@ -68,6 +68,10 @@ fn documented_routes() -> OpenApiRouter<AppState> {
             routes::sprints::update_sprint,
             routes::sprints::delete_sprint
         ))
+        .routes(routes!(
+            routes::sprints::get_sprint_automation,
+            routes::sprints::save_sprint_automation
+        ))
         .routes(routes!(routes::sprints::start_sprint))
         .routes(routes!(routes::sprints::end_sprint))
         .routes(routes!(routes::sprints::create_objective))

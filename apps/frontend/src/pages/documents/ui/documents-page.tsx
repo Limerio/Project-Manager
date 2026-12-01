@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { useEffect, useState } from 'react'
 
 import { documentQueries } from '@/shared/api'
 import { useFeedback } from '@/shared/lib/use-feedback'
-import { ProjectTopbar } from '@/shared/ui/project-topbar'
 
 import { DocumentViewer } from './document-viewer'
 import { Library } from './library'
@@ -18,7 +17,7 @@ export const DocumentsPage = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [createdId, setCreatedId] = useState<string | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const { data: documents = [] } = useQuery(documentQueries.inFolder(projectId, folderId))
+  const { data: documents } = useSuspenseQuery(documentQueries.all(projectId))
   const { feedback, report } = useFeedback()
   const selected = documents.find(({ id }) => id === selectedId)
 
@@ -33,7 +32,6 @@ export const DocumentsPage = () => {
 
   const openFolder = (nextFolderId: string | null) => {
     setFolderId(nextFolderId)
-    setSelectedId(null)
   }
 
   const openCreated = (documentId: string) => {
@@ -47,14 +45,13 @@ export const DocumentsPage = () => {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {!isFullscreen && <ProjectTopbar projectId={projectId} title="Documents" />}
+    <div className="flex flex-1 flex-col">
       <main
         className={cn(
           'mx-auto grid w-full flex-1 items-stretch',
           isFullscreen
-            ? 'min-h-screen grid-cols-1'
-            : 'min-h-[calc(100vh-5.5rem)] max-w-[1480px] grid-cols-[240px_minmax(0,1fr)] gap-4 px-[1.35rem] py-4 max-[800px]:min-h-0 max-[800px]:grid-cols-1',
+            ? 'fixed inset-0 z-40 grid-cols-1 overflow-y-auto bg-background'
+            : 'max-w-[1480px] grid-cols-[300px_minmax(0,1fr)] gap-4 px-[1.35rem] py-4 max-[800px]:grid-cols-1',
         )}
       >
         {!isFullscreen && (

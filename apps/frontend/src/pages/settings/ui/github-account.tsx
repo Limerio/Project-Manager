@@ -25,15 +25,14 @@ export const GithubAccount = ({ report }: Props) => {
   })
 
   return (
-    <Panel>
-      <h2 className="my-4">GitHub account</h2>
-      <p className="mb-4 text-muted-foreground">
-        Connect your GitHub account once. Commit sync uses that OAuth token — no personal access
-        token per repo.
+    <Panel className="gap-3">
+      <h2 className="text-base font-semibold">GitHub account</h2>
+      <p className="text-sm text-muted-foreground">
+        Connect GitHub to sync commits from linked repositories.
       </p>
       {github.connected ? (
-        <div className="flex items-center justify-between gap-3">
-          <p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 text-sm wrap-anywhere">
             Connected as <strong>@{github.login}</strong>
           </p>
           <Button
@@ -53,7 +52,7 @@ export const GithubAccount = ({ report }: Props) => {
             Connect GitHub
           </Button>
           {!github.configured && (
-            <span className="text-muted-foreground">
+            <span className="text-sm wrap-anywhere text-muted-foreground">
               Server needs <code>GITHUB_CLIENT_ID</code> / <code>GITHUB_CLIENT_SECRET</code>
             </span>
           )}

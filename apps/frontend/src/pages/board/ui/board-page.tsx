@@ -7,7 +7,6 @@ import { TaskBoard, useMoveTask } from '@/features/task-board'
 import { projectQueries, sprintQueries } from '@/shared/api'
 import { useFeedback } from '@/shared/lib/use-feedback'
 import { FeedbackMessage } from '@/shared/ui/feedback-message'
-import { ProjectTopbar } from '@/shared/ui/project-topbar'
 
 import { filterTasks, NO_FILTER } from '../model/board-filter'
 import { useBoardEvents } from '../model/use-board-events'
@@ -36,8 +35,7 @@ export const BoardPage = () => {
   const selected = board.tasks.find(({ id }) => id === selectedId)
 
   return (
-    <div className="flex min-h-screen flex-col overflow-hidden">
-      <ProjectTopbar projectId={projectId} title={board.project.name} />
+    <div className="flex flex-1 flex-col overflow-hidden">
       {activeSprint === undefined ? (
         <NoActiveSprint projectId={projectId} />
       ) : (

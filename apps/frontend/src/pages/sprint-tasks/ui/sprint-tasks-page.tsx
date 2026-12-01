@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 
 import { useDeleteTask } from '@/entities/task'
@@ -10,7 +10,6 @@ import { useFeedback } from '@/shared/lib/use-feedback'
 import { Badge } from '@/shared/ui/badge'
 import { useConfirm } from '@/shared/ui/confirm'
 import { FeedbackMessage } from '@/shared/ui/feedback-message'
-import { ProjectTopbar } from '@/shared/ui/project-topbar'
 
 import { CreateTaskDrawer } from './create-task-drawer'
 import { SprintSummary } from './sprint-summary'
@@ -54,18 +53,7 @@ export const SprintTasksPage = () => {
   }
 
   return (
-    <div className="flex min-h-screen flex-col overflow-hidden">
-      <ProjectTopbar
-        projectId={projectId}
-        title={sprint.name}
-        back={
-          <Link to="/projects/$projectId/sprints" params={{ projectId }}>
-            Sprints
-          </Link>
-        }
-        trailing={<Badge variant={sprint.status}>{sprint.status}</Badge>}
-      />
-
+    <div className="flex flex-1 flex-col overflow-hidden">
       <div className="grid min-h-0 w-full flex-1 grid-cols-[minmax(240px,300px)_minmax(0,1fr)] border-t border-border max-[980px]:grid-cols-1">
         <SprintSummary
           projectId={projectId}
@@ -75,6 +63,10 @@ export const SprintTasksPage = () => {
           report={report}
         />
         <section className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2 px-[1.15rem] py-2">
+            <h1 className="font-semibold">{sprint.name}</h1>
+            <Badge variant={sprint.status}>{sprint.status}</Badge>
+          </div>
           <FeedbackMessage feedback={feedback} className="px-[1.15rem] py-2" />
           {isReadOnly && (
             <p className="px-[1.15rem] py-2 text-muted-foreground">

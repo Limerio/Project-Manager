@@ -8,6 +8,7 @@ import { initials } from '@/shared/lib/initials'
 import { pluralize } from '@/shared/lib/pluralize'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { TaskNumber } from './task-number'
 
@@ -58,20 +59,26 @@ export const TaskCard = ({ task, features, assignee, commitCount, onOpen, onDele
             {task.priority}
           </span>
           {onDelete && (
-            <Button
-              variant="ghost"
-              size="icon"
-              title="Delete task"
-              aria-label="Delete task"
-              className="relative z-1 opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 hover:bg-destructive/12 hover:text-destructive"
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation()
-                onDelete()
-              }}
-            >
-              ×
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Delete task"
+                    className="relative z-1 opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 hover:bg-destructive/12 hover:text-destructive"
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onDelete()
+                    }}
+                  />
+                }
+              >
+                ×
+              </TooltipTrigger>
+              <TooltipContent>Delete task</TooltipContent>
+            </Tooltip>
           )}
         </div>
       </div>
@@ -92,35 +99,45 @@ export const TaskCard = ({ task, features, assignee, commitCount, onOpen, onDele
         </div>
       )}
       <div className="mt-[0.15rem] flex min-h-[1.4rem] items-center justify-between gap-2">
-        <div
-          className="inline-flex min-w-0 flex-1 items-center gap-[0.35rem] overflow-hidden"
-          title={features.map(({ name }) => name).join(', ')}
-        >
-          {mainFeature && <FeatureChip feature={mainFeature} />}
-          {otherFeatures.length > 0 && (
-            <span className="inline-flex shrink-0 items-center gap-[0.2rem]">
-              {otherFeatures.slice(0, MAX_DOTS).map(({ id, color }) => (
-                <span
-                  key={id}
-                  className="size-2 rounded-full inset-ring-1 inset-ring-white/12"
-                  style={{ background: color }}
-                />
-              ))}
-              {hiddenCount > 0 && (
-                <span className="text-[0.65rem] leading-none font-bold text-muted-foreground">
-                  +{hiddenCount}
-                </span>
-              )}
-            </span>
-          )}
-        </div>
-        {assignee && (
-          <span
-            className="inline-grid size-[22px] shrink-0 place-items-center rounded-md border border-brand/30 bg-brand-soft text-[0.6rem] font-bold text-brand"
-            title={assignee.name}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <div className="inline-flex min-w-0 flex-1 items-center gap-[0.35rem] overflow-hidden" />
+            }
           >
-            {initials(assignee.name)}
-          </span>
+            {mainFeature && <FeatureChip feature={mainFeature} />}
+            {otherFeatures.length > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-[0.2rem]">
+                {otherFeatures.slice(0, MAX_DOTS).map(({ id, color }) => (
+                  <span
+                    key={id}
+                    className="size-2 rounded-full inset-ring-1 inset-ring-white/12"
+                    style={{ background: color }}
+                  />
+                ))}
+                {hiddenCount > 0 && (
+                  <span className="text-[0.65rem] leading-none font-bold text-muted-foreground">
+                    +{hiddenCount}
+                  </span>
+                )}
+              </span>
+            )}
+          </TooltipTrigger>
+          {features.length > 0 && (
+            <TooltipContent>{features.map(({ name }) => name).join(', ')}</TooltipContent>
+          )}
+        </Tooltip>
+        {assignee && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span className="inline-grid size-[22px] shrink-0 place-items-center rounded-md border border-brand/30 bg-brand-soft text-[0.6rem] font-bold text-brand" />
+              }
+            >
+              {initials(assignee.name)}
+            </TooltipTrigger>
+            <TooltipContent>{assignee.name}</TooltipContent>
+          </Tooltip>
         )}
       </div>
     </article>
