@@ -6,10 +6,10 @@ import { FeedbackMessage } from '@/shared/ui/feedback-message'
 
 import { oauthFeedback } from '../model/oauth-feedback'
 import { GithubAccount } from './github-account'
+import { IntegrationsLink } from './integrations-link'
 import { Members } from './members'
 import { Repositories } from './repositories'
 import { SprintAutomation } from './sprint-automation'
-import { StalledTaskAlerts } from './stalled-task-alerts'
 
 const route = getRouteApi('/_authed/projects/$projectId/settings')
 
@@ -32,7 +32,7 @@ export const SettingsPage = () => {
         <Repositories projectId={projectId} report={report} />
         <div className="grid min-w-0 gap-3">
           <SprintAutomation key={projectId} projectId={projectId} report={report} />
-          <StalledTaskAlerts key={`stalled-${projectId}`} projectId={projectId} report={report} />
+          <IntegrationsLink projectId={projectId} />
           <GithubAccount report={report} />
           <Members projectId={projectId} report={report} />
         </div>

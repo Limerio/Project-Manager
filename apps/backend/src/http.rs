@@ -54,6 +54,7 @@ models!(
     SprintAutomation,
     SprintDetail,
     SprintObjective,
+    ProjectIntegrations,
     StalledTaskAlerts,
     StartOAuthResponse,
     SyncCommitsResponse,

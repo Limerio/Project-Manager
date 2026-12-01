@@ -360,6 +360,25 @@ pub struct StalledTaskAlerts {
     pub days_in_column: i32,
 }
 
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ProjectIntegrations {
+    pub email_enabled: bool,
+    pub discord_enabled: bool,
+    pub discord_webhook_configured: bool,
+    #[schema(minimum = 0, maximum = 30)]
+    pub days_in_column: i32,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdateProjectIntegrations {
+    pub email_enabled: bool,
+    pub discord_enabled: bool,
+    /// Omit to leave unchanged; empty string clears; non-empty sets the webhook.
+    pub discord_webhook_url: Option<String>,
+    #[schema(minimum = 0, maximum = 30)]
+    pub days_in_column: i32,
+}
+
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateSprintRequest {
     pub name: String,

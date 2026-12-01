@@ -9,7 +9,7 @@ use uuid::Uuid;
 use crate::{
     error::AppError,
     events::ProjectEvent,
-    services::{email::EmailClient, files::ObjectStore},
+    services::{email::EmailClient, files::ObjectStore, secret_box::SecretBox},
 };
 
 #[derive(Clone)]
@@ -30,6 +30,7 @@ pub struct AppState {
     /// Optional bot/PAT fallback when the user has not connected GitHub OAuth.
     pub github_token: Option<String>,
     pub email: Option<EmailClient>,
+    pub integrations_secrets: Option<SecretBox>,
     pub oauth_states: Arc<DashMap<String, OAuthPending>>,
     pub store: ObjectStore,
     pub hubs: Arc<DashMap<Uuid, broadcast::Sender<String>>>,

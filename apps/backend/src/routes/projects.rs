@@ -82,6 +82,12 @@ pub async fn create_project(
             .execute(&mut *tx)
             .await?;
     }
+
+    sqlx::query("INSERT INTO project_integrations (project_id) VALUES ($1)")
+        .bind(project.id)
+        .execute(&mut *tx)
+        .await?;
+
     tx.commit().await?;
     Ok(Json(project))
 }

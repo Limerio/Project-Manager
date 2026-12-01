@@ -5,6 +5,7 @@ pub mod documents;
 pub mod features;
 pub mod folders;
 pub mod github_oauth;
+pub mod integrations;
 pub mod mockups;
 pub mod notifications;
 pub mod projects;

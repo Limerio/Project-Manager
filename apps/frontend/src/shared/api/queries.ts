@@ -28,6 +28,8 @@ export const projectQueries = {
       '/api/projects/{project_id}/stalled-task-alerts',
       inProject(projectId),
     ),
+  integrations: (projectId: string) =>
+    $api.queryOptions('get', '/api/projects/{project_id}/integrations', inProject(projectId)),
 }
 
 export const sprintQueries = {

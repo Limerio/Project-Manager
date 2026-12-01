@@ -433,6 +433,22 @@ export interface paths {
         patch: operations["update_folder"];
         trace?: never;
     };
+    "/api/projects/{project_id}/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_integrations"];
+        put: operations["save_integrations"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/members": {
         parameters: {
             query?: never;
@@ -1168,6 +1184,13 @@ export interface components {
             /** @enum {string} */
             type: "task.updated";
         };
+        ProjectIntegrations: {
+            /** Format: int32 */
+            days_in_column: number;
+            discord_enabled: boolean;
+            discord_webhook_configured: boolean;
+            email_enabled: boolean;
+        };
         ProjectMemberView: {
             email: string;
             name: string;
@@ -1357,6 +1380,14 @@ export interface components {
             position?: number | null;
             title?: string | null;
         };
+        UpdateProjectIntegrations: {
+            /** Format: int32 */
+            days_in_column: number;
+            discord_enabled: boolean;
+            /** @description Omit to leave unchanged; empty string clears; non-empty sets the webhook. */
+            discord_webhook_url?: string | null;
+            email_enabled: boolean;
+        };
         UpdateProjectRequest: {
             name?: string | null;
         };
@@ -1471,6 +1502,7 @@ export type PresenceEvent = components['schemas']['PresenceEvent'];
 export type Project = components['schemas']['Project'];
 export type ProjectBoard = components['schemas']['ProjectBoard'];
 export type ProjectEvent = components['schemas']['ProjectEvent'];
+export type ProjectIntegrations = components['schemas']['ProjectIntegrations'];
 export type ProjectMemberView = components['schemas']['ProjectMemberView'];
 export type ProjectRepo = components['schemas']['ProjectRepo'];
 export type RegisterRequest = components['schemas']['RegisterRequest'];
@@ -1498,6 +1530,7 @@ export type UpdateDocumentRequest = components['schemas']['UpdateDocumentRequest
 export type UpdateFeatureRequest = components['schemas']['UpdateFeatureRequest'];
 export type UpdateFolderRequest = components['schemas']['UpdateFolderRequest'];
 export type UpdateObjectiveRequest = components['schemas']['UpdateObjectiveRequest'];
+export type UpdateProjectIntegrations = components['schemas']['UpdateProjectIntegrations'];
 export type UpdateProjectRequest = components['schemas']['UpdateProjectRequest'];
 export type UpdateRepoRequest = components['schemas']['UpdateRepoRequest'];
 export type UpdateRoadmapItemRequest = components['schemas']['UpdateRoadmapItemRequest'];
@@ -2692,6 +2725,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocFolder"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_integrations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectIntegrations"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_integrations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectIntegrations"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectIntegrations"];
                 };
             };
             /** @description Error */

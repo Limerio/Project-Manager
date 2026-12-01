@@ -1754,6 +1754,94 @@
         }
       }
     },
+    "/api/projects/{project_id}/integrations": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "operationId": "get_integrations",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectIntegrations"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "operationId": "save_integrations",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectIntegrations"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectIntegrations"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/members": {
       "get": {
         "tags": [
@@ -5109,6 +5197,32 @@
           }
         ]
       },
+      "ProjectIntegrations": {
+        "type": "object",
+        "required": [
+          "email_enabled",
+          "discord_enabled",
+          "discord_webhook_configured",
+          "days_in_column"
+        ],
+        "properties": {
+          "days_in_column": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 30,
+            "minimum": 0
+          },
+          "discord_enabled": {
+            "type": "boolean"
+          },
+          "discord_webhook_configured": {
+            "type": "boolean"
+          },
+          "email_enabled": {
+            "type": "boolean"
+          }
+        }
+      },
       "ProjectMemberView": {
         "type": "object",
         "required": [
@@ -5805,6 +5919,35 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "UpdateProjectIntegrations": {
+        "type": "object",
+        "required": [
+          "email_enabled",
+          "discord_enabled",
+          "days_in_column"
+        ],
+        "properties": {
+          "days_in_column": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 30,
+            "minimum": 0
+          },
+          "discord_enabled": {
+            "type": "boolean"
+          },
+          "discord_webhook_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Omit to leave unchanged; empty string clears; non-empty sets the webhook."
+          },
+          "email_enabled": {
+            "type": "boolean"
           }
         }
       },

@@ -78,6 +78,10 @@ fn documented_routes() -> OpenApiRouter<AppState> {
             routes::notifications::get_stalled_task_alerts,
             routes::notifications::save_stalled_task_alerts
         ))
+        .routes(routes!(
+            routes::integrations::get_integrations,
+            routes::integrations::save_integrations
+        ))
         .routes(routes!(routes::sprints::start_sprint))
         .routes(routes!(routes::sprints::end_sprint))
         .routes(routes!(routes::sprints::create_objective))

@@ -17,6 +17,7 @@ import { Route as GuestLoginRouteImport } from './routes/_guest.login'
 import { Route as GuestRegisterRouteImport } from './routes/_guest.register'
 import { Route as AuthedProjectsProjectIdIndexRouteImport } from './routes/_authed.projects.$projectId.index'
 import { Route as AuthedProjectsProjectIdDocumentsRouteImport } from './routes/_authed.projects.$projectId.documents'
+import { Route as AuthedProjectsProjectIdIntegrationsRouteImport } from './routes/_authed.projects.$projectId.integrations'
 import { Route as AuthedProjectsProjectIdRoadmapRouteImport } from './routes/_authed.projects.$projectId.roadmap'
 import { Route as AuthedProjectsProjectIdSettingsRouteImport } from './routes/_authed.projects.$projectId.settings'
 import { Route as AuthedProjectsProjectIdSprintsIndexRouteImport } from './routes/_authed.projects.$projectId.sprints.index'
@@ -62,6 +63,12 @@ const AuthedProjectsProjectIdDocumentsRoute =
     path: '/projects/$projectId/documents',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedProjectsProjectIdIntegrationsRoute =
+  AuthedProjectsProjectIdIntegrationsRouteImport.update({
+    id: '/projects/$projectId/integrations',
+    path: '/projects/$projectId/integrations',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedProjectsProjectIdRoadmapRoute =
   AuthedProjectsProjectIdRoadmapRouteImport.update({
     id: '/projects/$projectId/roadmap',
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof GuestLoginRoute
   '/register': typeof GuestRegisterRoute
   '/projects/$projectId/documents': typeof AuthedProjectsProjectIdDocumentsRoute
+  '/projects/$projectId/integrations': typeof AuthedProjectsProjectIdIntegrationsRoute
   '/projects/$projectId/roadmap': typeof AuthedProjectsProjectIdRoadmapRoute
   '/projects/$projectId/settings': typeof AuthedProjectsProjectIdSettingsRoute
   '/projects/$projectId/': typeof AuthedProjectsProjectIdIndexRoute
@@ -105,6 +113,7 @@ export interface FileRoutesByTo {
   '/login': typeof GuestLoginRoute
   '/register': typeof GuestRegisterRoute
   '/projects/$projectId/documents': typeof AuthedProjectsProjectIdDocumentsRoute
+  '/projects/$projectId/integrations': typeof AuthedProjectsProjectIdIntegrationsRoute
   '/projects/$projectId/roadmap': typeof AuthedProjectsProjectIdRoadmapRoute
   '/projects/$projectId/settings': typeof AuthedProjectsProjectIdSettingsRoute
   '/projects/$projectId': typeof AuthedProjectsProjectIdIndexRoute
@@ -120,6 +129,7 @@ export interface FileRoutesById {
   '/_guest/register': typeof GuestRegisterRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/projects/$projectId/documents': typeof AuthedProjectsProjectIdDocumentsRoute
+  '/_authed/projects/$projectId/integrations': typeof AuthedProjectsProjectIdIntegrationsRoute
   '/_authed/projects/$projectId/roadmap': typeof AuthedProjectsProjectIdRoadmapRoute
   '/_authed/projects/$projectId/settings': typeof AuthedProjectsProjectIdSettingsRoute
   '/_authed/projects/$projectId/': typeof AuthedProjectsProjectIdIndexRoute
@@ -134,6 +144,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/projects/$projectId/documents'
+    | '/projects/$projectId/integrations'
     | '/projects/$projectId/roadmap'
     | '/projects/$projectId/settings'
     | '/projects/$projectId/'
@@ -146,6 +157,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/projects/$projectId/documents'
+    | '/projects/$projectId/integrations'
     | '/projects/$projectId/roadmap'
     | '/projects/$projectId/settings'
     | '/projects/$projectId'
@@ -160,6 +172,7 @@ export interface FileRouteTypes {
     | '/_guest/register'
     | '/_authed/'
     | '/_authed/projects/$projectId/documents'
+    | '/_authed/projects/$projectId/integrations'
     | '/_authed/projects/$projectId/roadmap'
     | '/_authed/projects/$projectId/settings'
     | '/_authed/projects/$projectId/'
@@ -231,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedProjectsProjectIdDocumentsRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/projects/$projectId/integrations': {
+      id: '/_authed/projects/$projectId/integrations'
+      path: '/projects/$projectId/integrations'
+      fullPath: '/projects/$projectId/integrations'
+      preLoaderRoute: typeof AuthedProjectsProjectIdIntegrationsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/projects/$projectId/roadmap': {
       id: '/_authed/projects/$projectId/roadmap'
       path: '/projects/$projectId/roadmap'
@@ -265,6 +285,7 @@ declare module '@tanstack/react-router' {
 interface AuthedRouteChildren {
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedProjectsProjectIdDocumentsRoute: typeof AuthedProjectsProjectIdDocumentsRoute
+  AuthedProjectsProjectIdIntegrationsRoute: typeof AuthedProjectsProjectIdIntegrationsRoute
   AuthedProjectsProjectIdRoadmapRoute: typeof AuthedProjectsProjectIdRoadmapRoute
   AuthedProjectsProjectIdSettingsRoute: typeof AuthedProjectsProjectIdSettingsRoute
   AuthedProjectsProjectIdIndexRoute: typeof AuthedProjectsProjectIdIndexRoute
@@ -275,6 +296,8 @@ interface AuthedRouteChildren {
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedProjectsProjectIdDocumentsRoute: AuthedProjectsProjectIdDocumentsRoute,
+  AuthedProjectsProjectIdIntegrationsRoute:
+    AuthedProjectsProjectIdIntegrationsRoute,
   AuthedProjectsProjectIdRoadmapRoute: AuthedProjectsProjectIdRoadmapRoute,
   AuthedProjectsProjectIdSettingsRoute: AuthedProjectsProjectIdSettingsRoute,
   AuthedProjectsProjectIdIndexRoute: AuthedProjectsProjectIdIndexRoute,

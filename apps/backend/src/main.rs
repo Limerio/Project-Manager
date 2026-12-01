@@ -7,7 +7,7 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use project_manager::{
     migrations, router,
-    services::{email::EmailClient, files::ObjectStore, notifications},
+    services::{email::EmailClient, files::ObjectStore, notifications, secret_box::SecretBox},
     state::AppState,
 };
 
@@ -46,6 +46,12 @@ async fn main() -> anyhow::Result<()> {
     if email.is_none() {
         tracing::warn!("RESEND_API_KEY not set; outbound email is disabled");
     }
+    let integrations_secrets = SecretBox::from_env();
+    if integrations_secrets.is_none() {
+        tracing::warn!(
+            "INTEGRATIONS_ENCRYPTION_KEY not set; Discord webhook secrets cannot be stored or used"
+        );
+    }
 
     let store = ObjectStore::from_env().await?;
 
@@ -65,6 +71,7 @@ async fn main() -> anyhow::Result<()> {
         github_callback_url,
         github_token,
         email,
+        integrations_secrets,
         oauth_states: Arc::new(DashMap::new()),
         store,
         hubs: Arc::new(DashMap::new()),
