@@ -5,11 +5,12 @@ import { errorMessage } from '@/shared/api'
 export interface Feedback {
   kind: 'success' | 'error'
   message: string
+  entrance?: 'fade'
 }
 
 export interface FeedbackReport {
   clear: () => void
-  success: (message: string) => void
+  success: (message: string, entrance?: Feedback['entrance']) => void
   failure: (error: unknown) => void
 }
 

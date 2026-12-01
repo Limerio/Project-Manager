@@ -14,7 +14,12 @@ import { useAppForm } from '@/shared/ui/form'
 
 const projectSchema = z.object({ name: z.string().trim().min(1, 'Name is required') })
 
-const ProjectDialog = ({ onCreated }: { onCreated: (id: string) => void }) => {
+interface ProjectDialogProps {
+  pointerMotion: boolean
+  onCreated: (id: string) => void
+}
+
+const ProjectDialog = ({ pointerMotion, onCreated }: ProjectDialogProps) => {
   const nameInput = useRef<HTMLInputElement>(null)
   const { feedback, report } = useFeedback()
   const create = $api.useMutation('post', '/api/projects')
@@ -36,7 +41,8 @@ const ProjectDialog = ({ onCreated }: { onCreated: (id: string) => void }) => {
   return (
     <Dialog.Popup
       initialFocus={nameInput}
-      className="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-5 text-popover-foreground shadow-panel sm:p-7"
+      data-pointer-motion={pointerMotion || undefined}
+      className="create-project-popup fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-5 text-popover-foreground shadow-panel sm:p-7"
     >
       <div className="flex items-center gap-1">
         <Dialog.Title className="text-xl font-semibold">Create project</Dialog.Title>
@@ -84,18 +90,34 @@ const ProjectDialog = ({ onCreated }: { onCreated: (id: string) => void }) => {
 }
 
 export const CreateProjectForm = () => {
-  const [open, setOpen] = useState(false)
+  const [{ open, pointerMotion }, setDialog] = useState({ open: false, pointerMotion: false })
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen} disablePointerDismissal>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(nextOpen, { event, reason }) => {
+        setDialog({
+          open: nextOpen,
+          pointerMotion:
+            (reason === 'trigger-press' || reason === 'close-press') &&
+            event instanceof MouseEvent &&
+            event.detail > 0,
+        })
+      }}
+      disablePointerDismissal
+    >
       <Dialog.Trigger render={<Button />}>New project</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/65" />
+        <Dialog.Backdrop
+          data-pointer-motion={pointerMotion || undefined}
+          className="create-project-backdrop fixed inset-0 z-50 bg-black/65"
+        />
         <ProjectDialog
+          pointerMotion={pointerMotion}
           onCreated={(projectId) => {
-            setOpen(false)
+            setDialog({ open: false, pointerMotion: false })
             void queryClient.invalidateQueries(projectQueries.list())
             void navigate({ to: '/projects/$projectId', params: { projectId } })
           }}

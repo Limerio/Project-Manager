@@ -23,6 +23,7 @@ export const RoadmapPage = () => {
   const { data: sprints } = useSuspenseQuery(sprintQueries.list(projectId))
   const { feedback, report } = useFeedback()
   const [isCreating, setIsCreating] = useState(false)
+  const [animateCreateForm, setAnimateCreateForm] = useState(false)
   const [isGanttShown, setIsGanttShown] = useState(false)
 
   const generateGantt = () => {
@@ -55,7 +56,10 @@ export const RoadmapPage = () => {
               variant="outline"
               className="border-white aria-expanded:border-white"
               aria-expanded={isCreating}
-              onClick={() => setIsCreating((isOpen) => !isOpen)}
+              onClick={(event) => {
+                setAnimateCreateForm(event.detail > 0)
+                setIsCreating((isOpen) => !isOpen)
+              }}
             >
               {isCreating ? 'Cancel' : '+ Milestone'}
             </Button>
@@ -65,13 +69,15 @@ export const RoadmapPage = () => {
         <FeedbackMessage feedback={feedback} className="my-4" />
 
         {isCreating && (
-          <CreateMilestoneForm
-            projectId={projectId}
-            sprints={sprints}
-            milestoneCount={items.length}
-            report={report}
-            onClose={() => setIsCreating(false)}
-          />
+          <div className={animateCreateForm ? 'milestone-form-entrance' : undefined}>
+            <CreateMilestoneForm
+              projectId={projectId}
+              sprints={sprints}
+              milestoneCount={items.length}
+              report={report}
+              onClose={() => setIsCreating(false)}
+            />
+          </div>
         )}
         {isGanttShown && (
           <Panel>

@@ -19,11 +19,7 @@ export const Repositories = ({ projectId, report }: Props) => {
   const path = { project_id: projectId }
   const sync = $api.useMutation('post', '/api/projects/{project_id}/commits/sync', {
     onMutate: report.clear,
-    onSuccess: async ({ synced, errors }) => {
-      await queryClient.invalidateQueries(projectQueries.commitCounts(projectId))
-      const details = errors.length > 0 ? ` (${errors.length} repo error(s))` : ''
-      report.success(`Synced ${synced} commits${details}`)
-    },
+    onSuccess: () => queryClient.invalidateQueries(projectQueries.commitCounts(projectId)),
     onError: report.failure,
   })
   const remove = $api.useMutation('delete', '/api/projects/{project_id}/repos/{repo_id}', {
@@ -42,7 +38,21 @@ export const Repositories = ({ projectId, report }: Props) => {
         <Button
           variant="outline"
           disabled={repos.length === 0 || sync.isPending}
-          onClick={() => sync.mutate({ params: { path } })}
+          onClick={(event) => {
+            const pointer = event.detail > 0
+            sync.mutate(
+              { params: { path } },
+              {
+                onSuccess: ({ synced, errors }) => {
+                  const details = errors.length > 0 ? ` (${errors.length} repo error(s))` : ''
+                  report.success(
+                    `Synced ${synced} commits${details}`,
+                    pointer && errors.length === 0 ? 'fade' : undefined,
+                  )
+                },
+              },
+            )
+          }}
         >
           Sync all
         </Button>
