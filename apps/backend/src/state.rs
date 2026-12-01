@@ -6,7 +6,11 @@ use sqlx::PgPool;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
-use crate::{error::AppError, events::ProjectEvent, services::files::ObjectStore};
+use crate::{
+    error::AppError,
+    events::ProjectEvent,
+    services::{email::EmailClient, files::ObjectStore},
+};
 
 #[derive(Clone)]
 pub struct OAuthPending {
@@ -25,6 +29,7 @@ pub struct AppState {
     pub github_callback_url: String,
     /// Optional bot/PAT fallback when the user has not connected GitHub OAuth.
     pub github_token: Option<String>,
+    pub email: Option<EmailClient>,
     pub oauth_states: Arc<DashMap<String, OAuthPending>>,
     pub store: ObjectStore,
     pub hubs: Arc<DashMap<Uuid, broadcast::Sender<String>>>,

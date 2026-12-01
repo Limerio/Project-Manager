@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { z } from 'zod'
 
 import { $api, errorMessage } from '@/shared/api'
@@ -15,14 +16,41 @@ const registerSchema = z.object({
 
 export const RegisterPage = () => {
   const startSession = useStartSession()
-  const register = $api.useMutation('post', '/api/auth/register', { onSuccess: startSession })
+  const register = $api.useMutation('post', '/api/auth/register')
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null)
   const form = useAppForm({
     defaultValues: { name: '', email: '', password: '' },
     validators: { onSubmit: registerSchema },
     onSubmit: async ({ value }) => {
-      await register.mutateAsync({ body: value }).catch(() => undefined)
+      try {
+        const result = await register.mutateAsync({ body: value })
+        if (result.session) {
+          await startSession(result.session)
+          return
+        }
+        setPendingEmail(result.email)
+      } catch {
+        return
+      }
     },
   })
+
+  if (pendingEmail) {
+    return (
+      <AuthCard title="Check your email">
+        <p className="text-sm text-muted-foreground">
+          We sent a confirmation link to <strong>{pendingEmail}</strong>. Open it to finish creating
+          your account.
+        </p>
+        <p className="my-4 text-muted-foreground">
+          Already confirmed?{' '}
+          <Link to="/login" className="text-brand hover:underline">
+            Sign in
+          </Link>
+        </p>
+      </AuthCard>
+    )
+  }
 
   return (
     <AuthCard title="Create account">

@@ -81,6 +81,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resend_verification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verify_email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -603,6 +635,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["start_sprint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/stalled-task-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_stalled_task_alerts"];
+        put: operations["save_stalled_task_alerts"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1145,8 +1193,15 @@ export interface components {
             name: string;
             password: string;
         };
+        RegisterResponse: {
+            email: string;
+            session?: components["schemas"]["AuthResponse"] | null;
+        };
         /** @enum {string} */
         RepoKind: "github" | "local";
+        ResendVerificationRequest: {
+            email: string;
+        };
         RoadmapItem: {
             color: string;
             /** Format: date-time */
@@ -1214,6 +1269,10 @@ export interface components {
         };
         /** @enum {string} */
         SprintStatus: "planned" | "active" | "completed";
+        StalledTaskAlerts: {
+            /** Format: int32 */
+            days_in_column: number;
+        };
         StartOAuthRequest: {
             return_to?: string | null;
         };
@@ -1370,6 +1429,9 @@ export interface components {
             id: string;
             name: string;
         };
+        VerifyEmailRequest: {
+            token: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1412,7 +1474,9 @@ export type ProjectEvent = components['schemas']['ProjectEvent'];
 export type ProjectMemberView = components['schemas']['ProjectMemberView'];
 export type ProjectRepo = components['schemas']['ProjectRepo'];
 export type RegisterRequest = components['schemas']['RegisterRequest'];
+export type RegisterResponse = components['schemas']['RegisterResponse'];
 export type RepoKind = components['schemas']['RepoKind'];
+export type ResendVerificationRequest = components['schemas']['ResendVerificationRequest'];
 export type RoadmapItem = components['schemas']['RoadmapItem'];
 export type RoadmapStatus = components['schemas']['RoadmapStatus'];
 export type SpecCriterion = components['schemas']['SpecCriterion'];
@@ -1421,6 +1485,7 @@ export type SprintAutomation = components['schemas']['SprintAutomation'];
 export type SprintDetail = components['schemas']['SprintDetail'];
 export type SprintObjective = components['schemas']['SprintObjective'];
 export type SprintStatus = components['schemas']['SprintStatus'];
+export type StalledTaskAlerts = components['schemas']['StalledTaskAlerts'];
 export type StartOAuthRequest = components['schemas']['StartOAuthRequest'];
 export type StartOAuthResponse = components['schemas']['StartOAuthResponse'];
 export type SyncCommitsResponse = components['schemas']['SyncCommitsResponse'];
@@ -1442,6 +1507,7 @@ export type UploadAttachmentForm = components['schemas']['UploadAttachmentForm']
 export type UploadDocumentForm = components['schemas']['UploadDocumentForm'];
 export type UploadMockupForm = components['schemas']['UploadMockupForm'];
 export type User = components['schemas']['User'];
+export type VerifyEmailRequest = components['schemas']['VerifyEmailRequest'];
 export type $defs = Record<string, never>;
 export interface operations {
     github_status: {
@@ -1624,6 +1690,70 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resend_verification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendVerificationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_email: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailRequest"];
             };
         };
         responses: {
@@ -3307,6 +3437,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SprintDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_stalled_task_alerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StalledTaskAlerts"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_stalled_task_alerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StalledTaskAlerts"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StalledTaskAlerts"];
                 };
             };
             /** @description Error */

@@ -34,6 +34,8 @@ printpdf = { version = "0.7", default-features = false, features = ["embedded_im
 utoipa = { version = "6", features = ["auto_into_responses", "axum_extras", "chrono", "uuid"] }
 utoipa-axum = "0.3"
 axum_typed_multipart = { version = "0.17", default-features = false, features = ["uuid_1"] }
+sha2 = "0.11.1"
+hex = "0.4.3"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

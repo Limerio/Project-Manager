@@ -5,7 +5,11 @@ use sqlx::postgres::PgPoolOptions;
 use tower_http::cors::{Any, CorsLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use project_manager::{migrations, router, services::files::ObjectStore, state::AppState};
+use project_manager::{
+    migrations, router,
+    services::{email::EmailClient, files::ObjectStore, notifications},
+    state::AppState,
+};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -38,6 +42,10 @@ async fn main() -> anyhow::Result<()> {
         .ok()
         .map(|t| t.trim().to_string())
         .filter(|t| !t.is_empty());
+    let email = EmailClient::from_env();
+    if email.is_none() {
+        tracing::warn!("RESEND_API_KEY not set; outbound email is disabled");
+    }
 
     let store = ObjectStore::from_env().await?;
 
@@ -56,10 +64,12 @@ async fn main() -> anyhow::Result<()> {
         github_client_secret,
         github_callback_url,
         github_token,
+        email,
         oauth_states: Arc::new(DashMap::new()),
         store,
         hubs: Arc::new(DashMap::new()),
     };
+    notifications::spawn(state.clone());
 
     let cors = CorsLayer::new()
         .allow_origin(origin.parse::<axum::http::HeaderValue>()?)

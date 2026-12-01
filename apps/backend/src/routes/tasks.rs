@@ -237,9 +237,11 @@ pub async fn update_task(
     ensure_assignee(&state, project_id, assignee_id).await?;
     ensure_sprint(&state, project_id, sprint_id).await?;
 
+    let column_changed = column_id != existing.column_id;
     sqlx::query(
         "UPDATE tasks SET title = $3, description = $4, priority = $5, column_id = $6,
-            spec = $7, assignee_id = $8, sprint_id = $9, updated_at = NOW()
+            spec = $7, assignee_id = $8, sprint_id = $9, updated_at = NOW(),
+            column_entered_at = CASE WHEN $10 THEN NOW() ELSE column_entered_at END
          WHERE id = $1 AND project_id = $2",
     )
     .bind(task_id)
@@ -251,6 +253,7 @@ pub async fn update_task(
     .bind(sqlx::types::Json(spec))
     .bind(assignee_id)
     .bind(sprint_id)
+    .bind(column_changed)
     .execute(&state.db)
     .await?;
 
@@ -287,7 +290,8 @@ pub async fn move_task(
         return Err(AppError::BadRequest("invalid column".into()));
     }
     sqlx::query(
-        "UPDATE tasks SET column_id = $3, position = $4, updated_at = NOW()
+        "UPDATE tasks SET column_id = $3, position = $4, updated_at = NOW(),
+            column_entered_at = CASE WHEN column_id IS DISTINCT FROM $3 THEN NOW() ELSE column_entered_at END
          WHERE id = $1 AND project_id = $2",
     )
     .bind(task_id)

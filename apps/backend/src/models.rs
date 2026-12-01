@@ -261,10 +261,27 @@ pub struct LoginRequest {
     pub password: String,
 }
 
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct VerifyEmailRequest {
+    pub token: String,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ResendVerificationRequest {
+    pub email: String,
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct AuthResponse {
     pub token: String,
     pub user: User,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct RegisterResponse {
+    pub email: String,
+    #[schema(required = false)]
+    pub session: Option<AuthResponse>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -335,6 +352,12 @@ pub struct UpdateTaskRequest {
 pub struct SprintAutomation {
     #[schema(minimum = 0, maximum = 90)]
     pub duration_days: i32,
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+pub struct StalledTaskAlerts {
+    #[schema(minimum = 0, maximum = 30)]
+    pub days_in_column: i32,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

@@ -22,6 +22,12 @@ export const projectQueries = {
     $api.queryOptions('get', '/api/projects/{project_id}/commit-counts', inProject(projectId)),
   roadmap: (projectId: string) =>
     $api.queryOptions('get', '/api/projects/{project_id}/roadmap', inProject(projectId)),
+  stalledTaskAlerts: (projectId: string) =>
+    $api.queryOptions(
+      'get',
+      '/api/projects/{project_id}/stalled-task-alerts',
+      inProject(projectId),
+    ),
 }
 
 export const sprintQueries = {

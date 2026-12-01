@@ -135,6 +135,12 @@ pub async fn run(db: &sqlx::PgPool) -> anyhow::Result<()> {
         include_str!("../migrations/017_sprint_automation.sql"),
     )
     .await?;
+    apply_migration(
+        db,
+        "018_email_notifications",
+        include_str!("../migrations/018_email_notifications.sql"),
+    )
+    .await?;
 
     // Re-apply the safe 008 rewrite once for databases that already recorded the
     // older Todo→Reviewing version of 008 under the same migration id.

@@ -22,6 +22,8 @@ fn documented_routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(routes::auth::register))
         .routes(routes!(routes::auth::login))
+        .routes(routes!(routes::auth::verify_email))
+        .routes(routes!(routes::auth::resend_verification))
         .routes(routes!(routes::auth::current_user))
         .routes(routes!(
             routes::github_oauth::github_status,
@@ -71,6 +73,10 @@ fn documented_routes() -> OpenApiRouter<AppState> {
         .routes(routes!(
             routes::sprints::get_sprint_automation,
             routes::sprints::save_sprint_automation
+        ))
+        .routes(routes!(
+            routes::notifications::get_stalled_task_alerts,
+            routes::notifications::save_stalled_task_alerts
         ))
         .routes(routes!(routes::sprints::start_sprint))
         .routes(routes!(routes::sprints::end_sprint))

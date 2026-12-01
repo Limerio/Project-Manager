@@ -31,6 +31,7 @@ fn offline_state() -> AppState {
         github_client_secret: None,
         github_callback_url: String::new(),
         github_token: None,
+        email: None,
         oauth_states: Arc::default(),
         store: ObjectStore::new(aws_sdk_s3::Client::from_conf(s3), "test".into()),
         hubs: Arc::default(),
