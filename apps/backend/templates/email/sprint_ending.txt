@@ -1,0 +1,6 @@
+Hi {{ name }},
+
+Sprint "{{ sprint }}" in {{ project }} ends on {{ ends_on }}.
+
+Open the board:
+{{ board_url }}

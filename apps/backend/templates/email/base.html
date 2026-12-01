@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="supported-color-schemes" content="dark" />
+    <title>{% block title %}Project Manager{% endblock %}</title>
+  </head>
+  <body style="margin:0;padding:0;background:#070809;color:#f2f4f5;-webkit-text-size-adjust:100%;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
+      {% block preheader %}{% endblock %}
+    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#070809;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#101214;border:1px solid #24292f;border-radius:8px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,0.4);">
+            <tr>
+              <td style="height:3px;background:#3ddc97;font-size:0;line-height:0;">&nbsp;</td>
+            </tr>
+            <tr>
+              <td style="padding:28px 28px 8px 28px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+                <p style="margin:0;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#3ddc97;font-weight:600;">
+                  Project Manager
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:8px 28px 0 28px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+                {% block eyebrow %}{% endblock %}
+                <h1 style="margin:8px 0 0 0;font-size:26px;line-height:1.25;letter-spacing:-0.03em;color:#f2f4f5;font-weight:650;">
+                  {% block heading %}{% endblock %}
+                </h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 28px 8px 28px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.6;color:#c6ccd3;">
+                {% block content %}{% endblock %}
+              </td>
+            </tr>
+            {% block meta %}{% endblock %}
+            <tr>
+              <td style="padding:20px 28px 32px 28px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+                {% block cta %}{% endblock %}
+                <p style="margin:24px 0 0 0;font-size:12px;line-height:1.5;color:#8b949e;">
+                  {% block footnote %}You’re receiving this because you have an account on Project Manager.{% endblock %}
+                </p>
+              </td>
+            </tr>
+          </table>
+          <p style="margin:20px 0 0 0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:11px;color:#5c6570;">
+            Built for clear boards, sharper sprints.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

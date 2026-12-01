@@ -4,7 +4,10 @@ use uuid::Uuid;
 
 use crate::{
     error::AppResult,
-    services::email::{EmailClient, OutboundEmail},
+    services::{
+        email::{EmailClient, OutboundEmail},
+        template::{SprintEnding, StalledTaskEmail, VerifyEmail},
+    },
     state::AppState,
 };
 
@@ -108,22 +111,21 @@ async fn send_sprint_reminders(
             row.project_id
         );
         let subject = format!("{} ends tomorrow", row.sprint_name);
-        let text = format!(
-            "Hi {name},\n\nSprint \"{sprint}\" in {project} ends on {ends_on}.\nOpen the board: {board_url}\n",
-            name = row.name,
-            sprint = row.sprint_name,
-            project = row.project_name,
-            ends_on = row.ends_on,
-            board_url = board_url,
-        );
-        let html = format!(
-            "<p>Hi {name},</p><p>Sprint <strong>{sprint}</strong> in <strong>{project}</strong> ends on <strong>{ends_on}</strong>.</p><p><a href=\"{board_url}\">Open the board</a></p>",
-            name = escape(&row.name),
-            sprint = escape(&row.sprint_name),
-            project = escape(&row.project_name),
-            ends_on = row.ends_on,
-            board_url = board_url,
-        );
+        let (html, text) = match (SprintEnding {
+            name: &row.name,
+            sprint: &row.sprint_name,
+            project: &row.project_name,
+            ends_on: row.ends_on,
+            board_url: &board_url,
+        })
+        .render()
+        {
+            Ok(pair) => pair,
+            Err(error) => {
+                tracing::error!("sprint reminder template failed: {error}");
+                continue;
+            }
+        };
         if let Err(error) = email
             .send(&OutboundEmail {
                 to: row.email,
@@ -188,28 +190,24 @@ async fn send_stalled_task_alerts(
             "TASK-{} has sat in {} for {} days",
             row.task_number, row.column_name, age_days
         );
-        let text = format!(
-            "Hi {recipient},\n\nTASK-{number} \"{title}\" assigned to {assignee} has been in \"{column}\" for {days} days in {project}.\nOpen the board: {board_url}\n",
-            recipient = row.recipient_name,
-            number = row.task_number,
-            title = row.title,
-            assignee = row.assignee_name,
-            column = row.column_name,
-            days = age_days,
-            project = row.project_name,
-            board_url = board_url,
-        );
-        let html = format!(
-            "<p>Hi {recipient},</p><p><strong>TASK-{number}</strong> \"{title}\" assigned to <strong>{assignee}</strong> has been in <strong>{column}</strong> for {days} days in <strong>{project}</strong>.</p><p><a href=\"{board_url}\">Open the board</a></p>",
-            recipient = escape(&row.recipient_name),
-            number = row.task_number,
-            title = escape(&row.title),
-            assignee = escape(&row.assignee_name),
-            column = escape(&row.column_name),
-            days = age_days,
-            project = escape(&row.project_name),
-            board_url = board_url,
-        );
+        let (html, text) = match (StalledTaskEmail {
+            recipient: &row.recipient_name,
+            task_number: row.task_number,
+            title: &row.title,
+            assignee: &row.assignee_name,
+            column: &row.column_name,
+            days: age_days,
+            project: &row.project_name,
+            board_url: &board_url,
+        })
+        .render()
+        {
+            Ok(pair) => pair,
+            Err(error) => {
+                tracing::error!("stalled task template failed: {error}");
+                continue;
+            }
+        };
         if let Err(error) = email
             .send(&OutboundEmail {
                 to: row.recipient_email,
@@ -238,19 +236,15 @@ pub async fn send_verification_email(
         frontend_origin.trim_end_matches('/'),
         urlencoding_encode(raw_token)
     );
-    let subject = "Confirm your Project Manager email".into();
-    let text = format!(
-        "Hi {name},\n\nConfirm your email by opening this link:\n{verify_url}\n\nThis link expires in 48 hours.\n"
-    );
-    let html = format!(
-        "<p>Hi {name},</p><p>Confirm your email by opening this link:</p><p><a href=\"{verify_url}\">{verify_url}</a></p><p>This link expires in 48 hours.</p>",
-        name = escape(name),
-        verify_url = verify_url,
-    );
+    let (html, text) = VerifyEmail {
+        name,
+        verify_url: &verify_url,
+    }
+    .render()?;
     email
         .send(&OutboundEmail {
             to: to.to_string(),
-            subject,
+            subject: "Confirm your Project Manager email".into(),
             html,
             text,
             idempotency_key: None,
@@ -272,14 +266,6 @@ pub fn hash_token(raw: &str) -> String {
     use sha2::{Digest, Sha256};
     let digest = Sha256::digest(raw.as_bytes());
     hex::encode(digest)
-}
-
-fn escape(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
 }
 
 fn urlencoding_encode(value: &str) -> String {

@@ -1,0 +1,8 @@
+Hi {{ name }},
+
+Confirm your Project Manager email by opening this link:
+{{ verify_url }}
+
+This link expires in 48 hours.
+
+If you didn’t create an account, you can ignore this message.

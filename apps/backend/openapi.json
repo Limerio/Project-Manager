@@ -5212,8 +5212,7 @@
           "session": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/AuthResponse",
-                "description": "Present when outbound email is disabled and the account is usable immediately."
+                "$ref": "#/components/schemas/AuthResponse"
               },
               {
                 "type": "null"
