@@ -18,7 +18,7 @@ macro_rules! define_email {
             use askama::Template;
 
             use super::render_pair;
-            use crate::error::AppResult;
+            use $crate::error::AppResult;
 
             #[derive(Template)]
             #[template(path = $html)]
@@ -53,4 +53,3 @@ macro_rules! define_email {
         $vis type $Name<'a> = $mod_name::Mail<'a>;
     };
 }
-

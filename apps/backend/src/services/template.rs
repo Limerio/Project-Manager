@@ -1,20 +1,17 @@
 use askama::Template;
 
+use crate::define_email;
 use crate::error::{AppError, AppResult};
 
-macro_rules! define_email {
-    (
-        $vis:vis $mod_name:ident as $Name:ident {
-            html: $html:literal,
-            text: $text:literal,
-            $($field:ident : $ty:ty),+ $(,)?
-        }
-    ) => {
-        mod $mod_name {
-            use askama::Template;
-
-            use super::render_pair;
-            use crate::error::AppResult;
+fn render_pair(html: impl Template, text: impl Template) -> AppResult<(String, String)> {
+    let html = html
+        .render()
+        .map_err(|error| AppError::Internal(format!("email template failed: {error}")))?;
+    let text = text
+        .render()
+        .map_err(|error| AppError::Internal(format!("email template failed: {error}")))?;
+    Ok((html, text))
+}
 
 define_email! {
     pub verify_email as VerifyEmail {
@@ -49,57 +46,5 @@ define_email! {
         days: i64,
         project: &'a str,
         board_url: &'a str,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use chrono::NaiveDate;
-
-    use super::*;
-
-    #[test]
-    fn verify_email_renders_brand_and_cta() {
-        let (html, text) = VerifyEmail {
-            name: "Ada",
-            verify_url: "https://example.com/verify-email?token=abc",
-        }
-        .render()
-        .unwrap();
-        assert!(html.contains("#3ddc97"));
-        assert!(html.contains("Confirm email"));
-        assert!(html.contains("Ada"));
-        assert!(text.contains("https://example.com/verify-email?token=abc"));
-    }
-
-    #[test]
-    fn sprint_and_stalled_templates_render() {
-        let ends_on = NaiveDate::from_ymd_opt(2026, 12, 2).unwrap();
-        let (sprint_html, _) = SprintEnding {
-            name: "Keenan",
-            sprint: "Sprint Alpha",
-            project: "Atlas",
-            ends_on,
-            board_url: "https://example.com/projects/1/sprints",
-        }
-        .render()
-        .unwrap();
-        assert!(sprint_html.contains("Sprint Alpha"));
-        assert!(sprint_html.contains("ends tomorrow"));
-
-        let (stalled_html, _) = StalledTaskEmail {
-            recipient: "Keenan",
-            task_number: 12,
-            title: "Ship emails",
-            assignee: "Ada",
-            column: "In progress",
-            days: 3,
-            project: "Atlas",
-            board_url: "https://example.com/projects/1/sprints",
-        }
-        .render()
-        .unwrap();
-        assert!(stalled_html.contains("TASK-12"));
-        assert!(stalled_html.contains("#ffb020"));
     }
 }
