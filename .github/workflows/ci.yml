@@ -16,33 +16,9 @@ env:
   PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: false
 
 jobs:
-  frontend:
+  checks:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --config.runtime-on-fail=ignore
-      - name: Format
-        run: pnpm --filter "./apps/frontend" run format:check
-      - name: Lint
-        run: pnpm --filter "./apps/frontend" run lint
-      - name: Typecheck
-        run: pnpm --filter "./packages/*" run typecheck
-      - name: Test
-        run: pnpm --filter "./apps/frontend" run test
-      - name: Build
-        run: pnpm --filter "./apps/frontend" run build
-      - name: API types match the contract
-        run: |
-          pnpm --filter "./apps/frontend" run openapi
-          git diff --exit-code -- apps/frontend/src/shared/api/generated
-
-  backend:
-    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -55,17 +31,11 @@ jobs:
         with:
           path: target
           key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-      - name: Format
-        run: pnpm --filter "./apps/backend" run format:check
-      - name: Lint
-        run: pnpm --filter "./apps/backend" run lint
-      - name: Typecheck
-        run: pnpm --filter "./apps/backend" run typecheck
-      - name: Test
-        run: pnpm --filter "./apps/backend" run test
-      - name: Build
-        run: pnpm --filter "./apps/backend" run build
-      - name: Contract matches the code
+      - name: Format, lint, typecheck, and test
+        run: pnpm check
+      - name: Verify the API contract and generated types
         run: |
-          pnpm --filter "./apps/backend" run openapi
-          git diff --exit-code -- apps/backend/openapi.json
+          pnpm openapi
+          git diff --exit-code -- apps/backend/openapi.json apps/frontend/src/shared/api/generated
+      - name: Build frontend
+        run: pnpm --filter @project-manager/frontend build
