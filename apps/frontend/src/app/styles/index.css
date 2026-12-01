@@ -1,0 +1,127 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/jetbrains-mono';
+@import './markdown.css';
+:root {
+  --background: #070809;
+  --foreground: #f2f4f5;
+  --card: #101214;
+  --card-foreground: #f2f4f5;
+  --popover: #101214;
+  --popover-foreground: #f2f4f5;
+  --primary: #dbe4f0;
+  --primary-hover: #f3f6fa;
+  --primary-foreground: #0b0f14;
+  --secondary: #171a1d;
+  --secondary-foreground: #f2f4f5;
+  --muted: #171a1d;
+  --muted-foreground: #8b949e;
+  --accent: #171a1d;
+  --accent-foreground: #f2f4f5;
+  --brand: #3ddc97;
+  --brand-soft: rgba(61, 220, 151, 0.12);
+  --brand-foreground: #06140f;
+  --warning: #ffb020;
+  --destructive: #ff6b6b;
+  --border: #24292f;
+  --border-strong: #3a424a;
+  --input: #24292f;
+  --ring: #4a5560;
+  --radius: 4px;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Geist Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: 3px;
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.4);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color: var(--foreground);
+    line-height: 1.5;
+    background:
+      radial-gradient(900px 500px at 10% -20%, rgba(61, 220, 151, 0.07), transparent 55%),
+      radial-gradient(700px 400px at 100% 0%, rgba(120, 140, 180, 0.05), transparent 50%),
+      var(--background);
+    background-attachment: fixed;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+
+  h3 {
+    font-size: 1.17rem;
+  }
+
+  strong {
+    font-weight: 700;
+  }
+
+  code {
+    font-size: 0.8125em;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  [role='tab'] {
+    cursor: pointer;
+  }
+}

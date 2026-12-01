@@ -1,0 +1,57 @@
+import { withToken, type DocumentAttachment } from '@/shared/api'
+import { Button } from '@/shared/ui/button'
+
+import { attachmentPath, isImage } from '../model/document-text'
+
+interface Props {
+  projectId: string
+  attachments: readonly DocumentAttachment[]
+  onInsert?: (attachment: DocumentAttachment) => void
+  onRemove?: (attachment: DocumentAttachment) => void
+}
+
+export const AttachmentList = ({ projectId, attachments, onInsert, onRemove }: Props) =>
+  attachments.length === 0 ? null : (
+    <div className="mb-3 flex flex-wrap gap-3 border-b border-border pt-3 pb-4">
+      {attachments.map((attachment) => {
+        const url = withToken(attachmentPath(projectId, attachment))
+        return (
+          <div key={attachment.id} className="grid w-[140px] gap-[0.35rem]">
+            {isImage(attachment) ? (
+              <button
+                type="button"
+                title="Insert into doc"
+                disabled={onInsert === undefined}
+                className="block h-24 overflow-hidden rounded-md border border-border bg-background"
+                onClick={() => onInsert?.(attachment)}
+              >
+                <img src={url} alt={attachment.name} className="size-full object-cover" />
+              </button>
+            ) : (
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-24 items-center rounded-md border border-border bg-background p-3 text-[0.85rem] break-words text-brand hover:underline"
+              >
+                {attachment.name}
+              </a>
+            )}
+            <div className="flex flex-col gap-[0.15rem] text-xs">
+              <span className="text-muted-foreground">{attachment.name}</span>
+              {onRemove && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="self-start"
+                  onClick={() => onRemove(attachment)}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )

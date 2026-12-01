@@ -1,0 +1,21 @@
+{
+  "name": "@project-manager/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "build": "cargo build --release",
+    "openapi": "cargo run --quiet --bin export_openapi",
+    "lint": "cargo clippy --all-targets -- -D warnings",
+    "lint:fix": "cargo clippy --all-targets --fix --allow-dirty --allow-staged -- -D warnings",
+    "format": "cargo fmt",
+    "format:check": "cargo fmt --check",
+    "typecheck": "tsc --noEmit && cargo check --all-targets",
+    "test": "cargo test"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}
