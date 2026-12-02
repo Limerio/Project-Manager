@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: ghcr.io/wookiesrpeople2/project-manager-backend:latest@sha256:7508d4f8e258e4c0db2692ff8f49cf029834fb9d9c74c33c0e5fd1e057490718 # {"$imagepolicy": "flux-system:project-manager-backend"}
+          image: ghcr.io/wookiesrpeople2/project-manager-backend:latest@sha256:0b4186b351174797d75229a2b9473dc2c41ae00fdfe7ad970b9a86d75b7fecec # {"$imagepolicy": "flux-system:project-manager-backend"}
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
