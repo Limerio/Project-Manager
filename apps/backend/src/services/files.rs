@@ -30,8 +30,8 @@ impl ObjectStore {
     pub async fn from_env() -> AppResult<Self> {
         let endpoint = required_env("RUSTFS_ENDPOINT_URL")?;
         let region = required_env("RUSTFS_REGION")?;
-        let access_key = required_env("RUSTFS_ACCESS_KEY_ID")?;
-        let secret_key = required_env("RUSTFS_SECRET_ACCESS_KEY")?;
+        let access_key = required_env("RUSTFS_ACCESS_KEY")?;
+        let secret_key = required_env("RUSTFS_SECRET_KEY")?;
         let bucket = required_env("RUSTFS_BUCKET")?;
 
         let credentials = Credentials::new(access_key, secret_key, None, None, "rustfs");
