@@ -267,7 +267,7 @@ export const IntegrationsPage = () => {
                   className="group flex items-start gap-3 rounded-md border border-border bg-secondary/50 px-3 py-2.5 transition-colors hover:border-border-strong hover:bg-secondary"
                 >
                   <ExternalLink className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
-                  <span className="min-w-0 grid gap-0.5">
+                  <span className="grid min-w-0 gap-0.5">
                     <span className="text-sm font-medium text-foreground">
                       Invite bot to a server
                     </span>
