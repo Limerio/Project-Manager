@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: ghcr.io/wookiesrpeople2/project-manager-frontend:latest@sha256:0f5b48eeb2c5f01e3064391fcf8dd2bb06a9fb1cb10a90dbc3df1ad563016fd9 # {"$imagepolicy": "flux-system:project-manager-frontend"}
+          image: ghcr.io/wookiesrpeople2/project-manager-frontend:latest@sha256:44b60ed5cb60379dac5d5d1134acd0a0290ee601ce23f1bbe04fa9aee04639c1 # {"$imagepolicy": "flux-system:project-manager-frontend"}
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
