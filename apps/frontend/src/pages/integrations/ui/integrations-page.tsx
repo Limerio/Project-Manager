@@ -146,6 +146,10 @@ export const IntegrationsPage = () => {
         setGuildId(null)
         setDestination(null)
         report.success('Integrations saved')
+        await navigate({
+          to: '/projects/$projectId/settings',
+          params: { projectId },
+        })
       } catch (error) {
         report.failure(error)
       }
