@@ -159,6 +159,12 @@ pub async fn run(db: &sqlx::PgPool) -> anyhow::Result<()> {
         include_str!("../migrations/021_discord_destinations_many.sql"),
     )
     .await?;
+    apply_migration(
+        db,
+        "022_stalled_task_days_default_zero",
+        include_str!("../migrations/022_stalled_task_days_default_zero.sql"),
+    )
+    .await?;
 
     // Re-apply the safe 008 rewrite once for databases that already recorded the
     // older Todo→Reviewing version of 008 under the same migration id.
