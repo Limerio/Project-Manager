@@ -12,7 +12,8 @@ use project_manager::{
     services::files::ObjectStore,
     state::AppState,
     vocabulary::{
-        DocumentKind, MemberRole, MockupKind, RepoKind, RoadmapStatus, SprintStatus, TaskPriority,
+        DiscordTargetKind, DocumentKind, MemberRole, MockupKind, RepoKind, RoadmapStatus,
+        SprintStatus, TaskPriority,
     },
 };
 use tower::ServiceExt;
@@ -32,6 +33,9 @@ fn offline_state() -> AppState {
         github_callback_url: String::new(),
         github_token: None,
         email: None,
+        discord: None,
+        discord_client_secret: None,
+        discord_callback_url: String::new(),
         integrations_secrets: None,
         oauth_states: Arc::default(),
         store: ObjectStore::new(aws_sdk_s3::Client::from_conf(s3), "test".into()),
@@ -233,6 +237,7 @@ fn vocabularies_agree_everywhere() {
         )+};
     }
     check!(
+        DiscordTargetKind,
         DocumentKind,
         MemberRole,
         MockupKind,

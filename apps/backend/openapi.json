@@ -9,6 +9,147 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/auth/discord": {
+      "get": {
+        "tags": [
+          "discord"
+        ],
+        "operationId": "discord_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "discord"
+        ],
+        "operationId": "discord_start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartOAuthRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartOAuthResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "discord"
+        ],
+        "operationId": "discord_disconnect",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/discord/callback": {
+      "get": {
+        "tags": [
+          "discord"
+        ],
+        "operationId": "discord_callback",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error_description",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "307": {}
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/auth/github": {
       "get": {
         "tags": [
@@ -1825,6 +1966,151 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProjectIntegrations"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/integrations/discord/guilds": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "operationId": "list_discord_guilds",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscordGuild"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/integrations/discord/guilds/{guild_id}/channels": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "operationId": "list_discord_channels",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "guild_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscordChannelOption"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/integrations/discord/guilds/{guild_id}/destinations": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "operationId": "list_discord_destinations",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "guild_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscordDestination"
+                  }
                 }
               }
             }
@@ -4216,6 +4502,171 @@
           }
         }
       },
+      "DiscordChannelOption": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscordDestination": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DiscordTargetKind"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscordGuild": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscordStatus": {
+        "type": "object",
+        "required": [
+          "configured",
+          "connected"
+        ],
+        "properties": {
+          "bot_invite_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DiscordTargetKind": {
+        "type": "string",
+        "enum": [
+          "channel",
+          "dm"
+        ]
+      },
+      "DiscordTargetUpdate": {
+        "type": "object",
+        "required": [
+          "kind",
+          "guild_id",
+          "channel_id",
+          "user_id",
+          "label"
+        ],
+        "properties": {
+          "channel_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "guild_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DiscordTargetKind"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DiscordTargetView": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "channel_id",
+          "user_id",
+          "label"
+        ],
+        "properties": {
+          "channel_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "guild_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DiscordTargetKind"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "DocFolder": {
         "type": "object",
         "required": [
@@ -5202,7 +5653,8 @@
         "required": [
           "email_enabled",
           "discord_enabled",
-          "discord_webhook_configured",
+          "discord_configured",
+          "discord_targets",
           "days_in_column"
         ],
         "properties": {
@@ -5212,11 +5664,17 @@
             "maximum": 30,
             "minimum": 0
           },
+          "discord_configured": {
+            "type": "boolean"
+          },
           "discord_enabled": {
             "type": "boolean"
           },
-          "discord_webhook_configured": {
-            "type": "boolean"
+          "discord_targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscordTargetView"
+            }
           },
           "email_enabled": {
             "type": "boolean"
@@ -5939,12 +6397,15 @@
           "discord_enabled": {
             "type": "boolean"
           },
-          "discord_webhook_url": {
+          "discord_targets": {
             "type": [
-              "string",
+              "array",
               "null"
             ],
-            "description": "Omit to leave unchanged; empty string clears; non-empty sets the webhook."
+            "items": {
+              "$ref": "#/components/schemas/DiscordTargetUpdate"
+            },
+            "description": "Omit to leave unchanged; `null` or `[]` clears; array replaces all destinations."
           },
           "email_enabled": {
             "type": "boolean"

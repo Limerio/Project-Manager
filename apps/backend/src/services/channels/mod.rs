@@ -1,6 +1,6 @@
 use sqlx::PgPool;
 
-use crate::{services::discord::DiscordClient, state::AppState};
+use crate::state::AppState;
 
 mod discord;
 mod email;
@@ -51,9 +51,11 @@ impl ChannelFactory {
             )));
         }
 
-        if let Some(secrets) = state.integrations_secrets.clone() {
+        if let (Some(bot), Some(secrets)) =
+            (state.discord.clone(), state.integrations_secrets.clone())
+        {
             channels.push(Channel::Discord(Box::new(DiscordChannel::new(
-                DiscordClient::new(),
+                bot,
                 secrets,
                 state.frontend_origin.clone(),
             ))));

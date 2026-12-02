@@ -32,6 +32,12 @@ fn documented_routes() -> OpenApiRouter<AppState> {
         ))
         .routes(routes!(routes::github_oauth::github_callback))
         .routes(routes!(
+            routes::discord_oauth::discord_status,
+            routes::discord_oauth::discord_start,
+            routes::discord_oauth::discord_disconnect
+        ))
+        .routes(routes!(routes::discord_oauth::discord_callback))
+        .routes(routes!(
             routes::projects::list_projects,
             routes::projects::create_project
         ))
@@ -82,6 +88,9 @@ fn documented_routes() -> OpenApiRouter<AppState> {
             routes::integrations::get_integrations,
             routes::integrations::save_integrations
         ))
+        .routes(routes!(routes::integrations::list_discord_guilds))
+        .routes(routes!(routes::integrations::list_discord_channels))
+        .routes(routes!(routes::integrations::list_discord_destinations))
         .routes(routes!(routes::sprints::start_sprint))
         .routes(routes!(routes::sprints::end_sprint))
         .routes(routes!(routes::sprints::create_objective))

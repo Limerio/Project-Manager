@@ -7,7 +7,8 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::vocabulary::{
-    DocumentKind, MemberRole, MockupKind, RepoKind, RoadmapStatus, SprintStatus, TaskPriority,
+    DiscordTargetKind, DocumentKind, MemberRole, MockupKind, RepoKind, RoadmapStatus, SprintStatus,
+    TaskPriority,
 };
 pub fn nullable<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
 where
@@ -361,10 +362,41 @@ pub struct StalledTaskAlerts {
 }
 
 #[derive(Debug, Serialize, ToSchema)]
+pub struct DiscordTargetView {
+    pub id: Uuid,
+    pub kind: DiscordTargetKind,
+    pub guild_id: Option<String>,
+    #[schema(required = true)]
+    pub channel_id: Option<String>,
+    #[schema(required = true)]
+    pub user_id: Option<String>,
+    #[schema(required = true)]
+    pub label: Option<String>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct DiscordTargetUpdate {
+    pub kind: DiscordTargetKind,
+    #[serde(default)]
+    #[schema(required = true)]
+    pub guild_id: Option<String>,
+    #[serde(default)]
+    #[schema(required = true)]
+    pub channel_id: Option<String>,
+    #[serde(default)]
+    #[schema(required = true)]
+    pub user_id: Option<String>,
+    #[serde(default)]
+    #[schema(required = true)]
+    pub label: Option<String>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ProjectIntegrations {
     pub email_enabled: bool,
     pub discord_enabled: bool,
-    pub discord_webhook_configured: bool,
+    pub discord_configured: bool,
+    pub discord_targets: Vec<DiscordTargetView>,
     #[schema(minimum = 0, maximum = 30)]
     pub days_in_column: i32,
 }
@@ -373,10 +405,44 @@ pub struct ProjectIntegrations {
 pub struct UpdateProjectIntegrations {
     pub email_enabled: bool,
     pub discord_enabled: bool,
-    /// Omit to leave unchanged; empty string clears; non-empty sets the webhook.
-    pub discord_webhook_url: Option<String>,
+    /// Omit to leave unchanged; `null` or `[]` clears; array replaces all destinations.
+    #[serde(default, deserialize_with = "nullable")]
+    pub discord_targets: Option<Option<Vec<DiscordTargetUpdate>>>,
     #[schema(minimum = 0, maximum = 30)]
     pub days_in_column: i32,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DiscordStatus {
+    pub configured: bool,
+    pub connected: bool,
+    pub username: Option<String>,
+    pub bot_invite_url: Option<String>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DiscordGuild {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DiscordChannelOption {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DiscordMemberOption {
+    pub id: String,
+    pub username: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DiscordDestination {
+    pub kind: DiscordTargetKind,
+    pub id: String,
+    pub label: String,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

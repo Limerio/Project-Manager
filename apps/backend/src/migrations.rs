@@ -147,6 +147,18 @@ pub async fn run(db: &sqlx::PgPool) -> anyhow::Result<()> {
         include_str!("../migrations/019_project_integrations.sql"),
     )
     .await?;
+    apply_migration(
+        db,
+        "020_discord_bot_targets",
+        include_str!("../migrations/020_discord_bot_targets.sql"),
+    )
+    .await?;
+    apply_migration(
+        db,
+        "021_discord_destinations_many",
+        include_str!("../migrations/021_discord_destinations_many.sql"),
+    )
+    .await?;
 
     // Re-apply the safe 008 rewrite once for databases that already recorded the
     // older Todo→Reviewing version of 008 under the same migration id.

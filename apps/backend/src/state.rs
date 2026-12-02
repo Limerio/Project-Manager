@@ -9,7 +9,9 @@ use uuid::Uuid;
 use crate::{
     error::AppError,
     events::ProjectEvent,
-    services::{email::EmailClient, files::ObjectStore, secret_box::SecretBox},
+    services::{
+        discord::DiscordBot, email::EmailClient, files::ObjectStore, secret_box::SecretBox,
+    },
 };
 
 #[derive(Clone)]
@@ -30,6 +32,9 @@ pub struct AppState {
     /// Optional bot/PAT fallback when the user has not connected GitHub OAuth.
     pub github_token: Option<String>,
     pub email: Option<EmailClient>,
+    pub discord: Option<DiscordBot>,
+    pub discord_client_secret: Option<String>,
+    pub discord_callback_url: String,
     pub integrations_secrets: Option<SecretBox>,
     pub oauth_states: Arc<DashMap<String, OAuthPending>>,
     pub store: ObjectStore,
@@ -91,5 +96,42 @@ impl AppState {
                 )
             })?;
         Ok((id, secret))
+    }
+
+    pub fn discord_configured(&self) -> bool {
+        self.discord.is_some()
+            && self
+                .discord_client_secret
+                .as_ref()
+                .is_some_and(|secret| !secret.is_empty())
+            && self.integrations_secrets.is_some()
+    }
+
+    pub fn discord_oauth_creds(&self) -> Result<(String, String), AppError> {
+        let bot = self.discord.as_ref().ok_or_else(|| {
+            AppError::BadRequest(
+                "Discord bot is not configured (set DISCORD_BOT_TOKEN / DISCORD_CLIENT_ID)".into(),
+            )
+        })?;
+        let secret = self
+            .discord_client_secret
+            .as_ref()
+            .filter(|s| !s.is_empty())
+            .cloned()
+            .ok_or_else(|| {
+                AppError::BadRequest(
+                    "Discord OAuth is not configured (set DISCORD_CLIENT_SECRET)".into(),
+                )
+            })?;
+        Ok((bot.client_id.clone(), secret))
+    }
+
+    pub fn require_integrations_secrets(&self) -> Result<&SecretBox, AppError> {
+        self.integrations_secrets.as_ref().ok_or_else(|| {
+            AppError::BadRequest(
+                "INTEGRATIONS_ENCRYPTION_KEY is not configured; cannot store Discord secrets"
+                    .into(),
+            )
+        })
     }
 }

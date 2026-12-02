@@ -7,7 +7,10 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use project_manager::{
     migrations, router,
-    services::{email::EmailClient, files::ObjectStore, notifications, secret_box::SecretBox},
+    services::{
+        discord::DiscordBot, email::EmailClient, files::ObjectStore, notifications,
+        secret_box::SecretBox,
+    },
     state::AppState,
 };
 
@@ -46,10 +49,23 @@ async fn main() -> anyhow::Result<()> {
     if email.is_none() {
         tracing::warn!("RESEND_API_KEY not set; outbound email is disabled");
     }
+    let discord = DiscordBot::from_env();
+    let discord_client_secret = std::env::var("DISCORD_CLIENT_SECRET")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty());
+    let discord_callback_url = std::env::var("DISCORD_CALLBACK_URL")
+        .unwrap_or_else(|_| format!("{}/api/auth/discord/callback", origin.trim_end_matches('/')));
     let integrations_secrets = SecretBox::from_env();
-    if integrations_secrets.is_none() {
+    if discord.is_none() {
         tracing::warn!(
-            "INTEGRATIONS_ENCRYPTION_KEY not set; Discord webhook secrets cannot be stored or used"
+            "DISCORD_BOT_TOKEN / DISCORD_CLIENT_ID not set; Discord alerts are disabled"
+        );
+    } else if discord_client_secret.is_none() {
+        tracing::warn!("DISCORD_CLIENT_SECRET not set; Discord OAuth connect is disabled");
+    } else if integrations_secrets.is_none() {
+        tracing::warn!(
+            "INTEGRATIONS_ENCRYPTION_KEY not set; Discord OAuth tokens and destinations cannot be stored"
         );
     }
 
@@ -71,6 +87,9 @@ async fn main() -> anyhow::Result<()> {
         github_callback_url,
         github_token,
         email,
+        discord,
+        discord_client_secret,
+        discord_callback_url,
         integrations_secrets,
         oauth_states: Arc::new(DashMap::new()),
         store,

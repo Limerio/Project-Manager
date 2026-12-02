@@ -8,6 +8,7 @@ const inTask = (projectId: string, taskId: string) => ({
 export const accountQueries = {
   currentUser: () => $api.queryOptions('get', '/api/auth/me', {}, { staleTime: Infinity }),
   github: () => $api.queryOptions('get', '/api/auth/github'),
+  discord: () => $api.queryOptions('get', '/api/auth/discord'),
 }
 
 export const projectQueries = {
@@ -30,6 +31,28 @@ export const projectQueries = {
     ),
   integrations: (projectId: string) =>
     $api.queryOptions('get', '/api/projects/{project_id}/integrations', inProject(projectId)),
+  discordGuilds: (projectId: string) =>
+    $api.queryOptions(
+      'get',
+      '/api/projects/{project_id}/integrations/discord/guilds',
+      inProject(projectId),
+    ),
+  discordChannels: (projectId: string, guildId: string) =>
+    $api.queryOptions(
+      'get',
+      '/api/projects/{project_id}/integrations/discord/guilds/{guild_id}/channels',
+      {
+        params: { path: { project_id: projectId, guild_id: guildId } },
+      },
+    ),
+  discordDestinations: (projectId: string, guildId: string) =>
+    $api.queryOptions(
+      'get',
+      '/api/projects/{project_id}/integrations/discord/guilds/{guild_id}/destinations',
+      {
+        params: { path: { project_id: projectId, guild_id: guildId } },
+      },
+    ),
 }
 
 export const sprintQueries = {

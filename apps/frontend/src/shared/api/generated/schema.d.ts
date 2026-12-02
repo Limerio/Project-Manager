@@ -1,6 +1,38 @@
 // Generated from the backend OpenAPI contract. Do not edit: run `pnpm openapi`.
 
 export interface paths {
+    "/api/auth/discord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["discord_status"];
+        put?: never;
+        post: operations["discord_start"];
+        delete: operations["discord_disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/discord/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["discord_callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/github": {
         parameters: {
             query?: never;
@@ -442,6 +474,54 @@ export interface paths {
         };
         get: operations["get_integrations"];
         put: operations["save_integrations"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/integrations/discord/guilds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_discord_guilds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/integrations/discord/guilds/{guild_id}/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_discord_channels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/integrations/discord/guilds/{guild_id}/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_discord_destinations"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -926,6 +1006,43 @@ export interface components {
             name: string;
             pinned?: boolean | null;
         };
+        DiscordChannelOption: {
+            id: string;
+            name: string;
+        };
+        DiscordDestination: {
+            id: string;
+            kind: components["schemas"]["DiscordTargetKind"];
+            label: string;
+        };
+        DiscordGuild: {
+            id: string;
+            name: string;
+        };
+        DiscordStatus: {
+            bot_invite_url?: string | null;
+            configured: boolean;
+            connected: boolean;
+            username?: string | null;
+        };
+        /** @enum {string} */
+        DiscordTargetKind: "channel" | "dm";
+        DiscordTargetUpdate: {
+            channel_id: string | null;
+            guild_id: string | null;
+            kind: components["schemas"]["DiscordTargetKind"];
+            label: string | null;
+            user_id: string | null;
+        };
+        DiscordTargetView: {
+            channel_id: string | null;
+            guild_id?: string | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["DiscordTargetKind"];
+            label: string | null;
+            user_id: string | null;
+        };
         DocFolder: {
             /** Format: date-time */
             created_at: string;
@@ -1187,8 +1304,9 @@ export interface components {
         ProjectIntegrations: {
             /** Format: int32 */
             days_in_column: number;
+            discord_configured: boolean;
             discord_enabled: boolean;
-            discord_webhook_configured: boolean;
+            discord_targets: components["schemas"]["DiscordTargetView"][];
             email_enabled: boolean;
         };
         ProjectMemberView: {
@@ -1384,8 +1502,8 @@ export interface components {
             /** Format: int32 */
             days_in_column: number;
             discord_enabled: boolean;
-            /** @description Omit to leave unchanged; empty string clears; non-empty sets the webhook. */
-            discord_webhook_url?: string | null;
+            /** @description Omit to leave unchanged; `null` or `[]` clears; array replaces all destinations. */
+            discord_targets?: components["schemas"]["DiscordTargetUpdate"][] | null;
             email_enabled: boolean;
         };
         UpdateProjectRequest: {
@@ -1485,6 +1603,13 @@ export type CreateRoadmapItemRequest = components['schemas']['CreateRoadmapItemR
 export type CreateSprintRequest = components['schemas']['CreateSprintRequest'];
 export type CreateTaskRequest = components['schemas']['CreateTaskRequest'];
 export type CreateTextDocumentRequest = components['schemas']['CreateTextDocumentRequest'];
+export type DiscordChannelOption = components['schemas']['DiscordChannelOption'];
+export type DiscordDestination = components['schemas']['DiscordDestination'];
+export type DiscordGuild = components['schemas']['DiscordGuild'];
+export type DiscordStatus = components['schemas']['DiscordStatus'];
+export type DiscordTargetKind = components['schemas']['DiscordTargetKind'];
+export type DiscordTargetUpdate = components['schemas']['DiscordTargetUpdate'];
+export type DiscordTargetView = components['schemas']['DiscordTargetView'];
 export type DocFolder = components['schemas']['DocFolder'];
 export type Document = components['schemas']['Document'];
 export type DocumentAttachment = components['schemas']['DocumentAttachment'];
@@ -1543,6 +1668,116 @@ export type User = components['schemas']['User'];
 export type VerifyEmailRequest = components['schemas']['VerifyEmailRequest'];
 export type $defs = Record<string, never>;
 export interface operations {
+    discord_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discord_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartOAuthRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartOAuthResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discord_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discord_callback: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                error?: string;
+                error_description?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            307: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     github_status: {
         parameters: {
             query?: never;
@@ -2789,6 +3024,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectIntegrations"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_discord_guilds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordGuild"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_discord_channels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                guild_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordChannelOption"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_discord_destinations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                guild_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordDestination"][];
                 };
             };
             /** @description Error */

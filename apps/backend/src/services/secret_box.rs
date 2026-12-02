@@ -53,10 +53,25 @@ impl SecretBox {
         Ok(format!("{VERSION_PREFIX}{}", BASE64.encode(packed)))
     }
 
+    pub fn encrypt_optional(&self, value: Option<&str>) -> AppResult<Option<String>> {
+        match value.map(str::trim).filter(|value| !value.is_empty()) {
+            Some(plaintext) => Ok(Some(self.encrypt(plaintext)?)),
+            None => Ok(None),
+        }
+    }
+
+    pub fn decrypt_optional(&self, value: Option<&str>) -> AppResult<Option<String>> {
+        match value.map(str::trim).filter(|value| !value.is_empty()) {
+            Some(packed) => Ok(Some(self.decrypt(packed)?)),
+            None => Ok(None),
+        }
+    }
+
     pub fn decrypt(&self, packed: &str) -> AppResult<String> {
         let Some(payload) = packed.strip_prefix(VERSION_PREFIX) else {
             return Err(AppError::Internal(
-                "integration secret is not encrypted (re-save the webhook)".into(),
+                "integration secret is not encrypted; reconnect Discord or re-save the destination"
+                    .into(),
             ));
         };
         let bytes = BASE64

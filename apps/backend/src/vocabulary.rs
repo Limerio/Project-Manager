@@ -72,3 +72,4 @@ text_enum!(
 );
 text_enum!(DocumentKind { Readme => "readme", Pdf => "pdf", Md => "md", Other => "other" });
 text_enum!(MemberRole { Owner => "owner", Member => "member" });
+text_enum!(DiscordTargetKind { Channel => "channel", Dm => "dm" });
