@@ -46,6 +46,13 @@ struct GuildChannelResponse {
     kind: i32,
 }
 
+const GUILD_TEXT: i32 = 0;
+const GUILD_ANNOUNCEMENT: i32 = 5;
+
+fn is_alert_channel(kind: i32) -> bool {
+    matches!(kind, GUILD_TEXT | GUILD_ANNOUNCEMENT)
+}
+
 impl DiscordBot {
     pub fn from_env() -> Option<Self> {
         let token = std::env::var("DISCORD_BOT_TOKEN")
@@ -168,14 +175,16 @@ impl DiscordBot {
             AppError::Internal(format!("discord channels response invalid: {error}"))
         })?;
 
-        Ok(channels
+        let mut channels: Vec<_> = channels
             .into_iter()
-            .filter(|channel| channel.kind == 0)
+            .filter(|channel| is_alert_channel(channel.kind))
             .filter_map(|channel| {
                 let name = channel.name?;
                 Some((channel.id, name))
             })
-            .collect())
+            .collect();
+        channels.sort_by(|(_, left), (_, right)| left.to_lowercase().cmp(&right.to_lowercase()));
+        Ok(channels)
     }
 
     pub async fn list_guild_members(&self, guild_id: &str) -> AppResult<Vec<(String, String)>> {

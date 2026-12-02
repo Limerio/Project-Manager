@@ -7,6 +7,7 @@ import { z } from 'zod'
 import {
   $api,
   accountQueries,
+  errorMessage,
   projectQueries,
   type DiscordTargetUpdate,
   type DiscordTargetView,
@@ -227,9 +228,9 @@ export const IntegrationsPage = () => {
                 Invite the bot, then add any mix of servers, channels, and people for private DMs.
               </p>
 
-              {!discord.configured && (
-                <p className="text-sm text-muted-foreground">
-                  Enable the bot&apos;s Server Members Intent to list people.
+              {discord.connected && (
+                <p className="text-xs text-muted-foreground">
+                  To list people for DMs, enable Server Members Intent on the Discord bot.
                 </p>
               )}
 
@@ -350,7 +351,11 @@ export const IntegrationsPage = () => {
                               ? 'Pick a server first'
                               : destinationsQuery.isLoading
                                 ? 'Loading…'
-                                : 'Channel or person'
+                                : destinationsQuery.isError
+                                  ? 'Could not load destinations'
+                                  : (destinationsQuery.data?.length ?? 0) === 0
+                                    ? 'No channels found'
+                                    : 'Channel or person'
                           }
                           value={destination}
                           onValueChange={setDestination}
@@ -371,6 +376,11 @@ export const IntegrationsPage = () => {
                         <Plus className="size-4" />
                       </Button>
                     </div>
+                    {destinationsQuery.isError && (
+                      <p className="text-sm text-destructive">
+                        {errorMessage(destinationsQuery.error, 'Could not load destinations')}
+                      </p>
+                    )}
                   </Field>
                 </div>
               )}

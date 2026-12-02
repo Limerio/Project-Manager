@@ -340,8 +340,18 @@ pub async fn list_discord_destinations(
     snowflake(&guild_id, "guild_id")?;
     let bot = require_bot(&state)?;
 
-    let channels = bot.list_text_channels(&guild_id).await?;
-    let members = bot.list_guild_members(&guild_id).await?;
+    let (channels, members) = tokio::join!(
+        bot.list_text_channels(&guild_id),
+        bot.list_guild_members(&guild_id),
+    );
+    let channels = channels?;
+    let members = match members {
+        Ok(members) => members,
+        Err(error) => {
+            tracing::warn!(%guild_id, %error, "discord member list unavailable");
+            Vec::new()
+        }
+    };
 
     let mut destinations = Vec::with_capacity(channels.len() + members.len());
     destinations.extend(channels.into_iter().map(|(id, name)| DiscordDestination {
