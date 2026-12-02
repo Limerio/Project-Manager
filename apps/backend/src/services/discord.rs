@@ -183,7 +183,7 @@ impl DiscordBot {
                 Some((channel.id, name))
             })
             .collect();
-        channels.sort_by(|(_, left), (_, right)| left.to_lowercase().cmp(&right.to_lowercase()));
+        channels.sort_by_key(|(_, name)| name.to_lowercase());
         Ok(channels)
     }
 
