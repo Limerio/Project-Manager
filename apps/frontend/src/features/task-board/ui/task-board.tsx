@@ -8,32 +8,59 @@ import {
   useSensors,
   type CollisionDetection,
   type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
 } from '@dnd-kit/core'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import type { ProjectBoard, Task } from '@/shared/api'
-import { byPosition } from '@/shared/lib/ordering'
+import { byPosition, isSamePosition } from '@/shared/lib/ordering'
 
-import { resolveDrop, type TaskMove } from '../model/drop-target'
+import {
+  applyMove,
+  moveFromTarget,
+  resolveDropTarget,
+  type DropTarget,
+  type TaskMove,
+} from '../model/drop-target'
 import { BoardColumn } from './board-column'
-import { TaskCard } from './task-card'
-import { TaskNumber } from './task-number'
+import { TaskCard, TaskCardContent } from './task-card'
 
 const detectCollisions: CollisionDetection = (args) => {
   const pointerHits = pointerWithin(args)
-  return pointerHits.length > 0 ? pointerHits : closestCorners(args)
+  if (pointerHits.length === 0) return closestCorners(args)
+  const overCard = pointerHits.find(({ id }) => !String(id).startsWith('column:'))
+  return overCard === undefined ? pointerHits : [overCard]
 }
 
 const ACTIVATION = { activationConstraint: { distance: 6 } }
+
+interface PendingMove {
+  taskId: string
+  move: TaskMove
+}
+
+interface MoveHandlers {
+  onError?: () => void
+}
 
 interface Props {
   board: ProjectBoard
   tasks: readonly Task[]
   commitCounts: ReadonlyMap<string, number>
-  onMove?: (taskId: string, move: TaskMove) => void
+  onMove?: (taskId: string, move: TaskMove, handlers?: MoveHandlers) => void
   onOpenTask: (task: Task) => void
   onDeleteTask?: (task: Task) => void
   onAddTask?: (columnId: string) => void
+}
+
+const isMoveSynced = (tasks: readonly Task[], pending: PendingMove): boolean => {
+  const actual = tasks.find(({ id }) => id === pending.taskId)
+  return (
+    actual !== undefined &&
+    actual.column_id === pending.move.columnId &&
+    isSamePosition(actual.position, pending.move.position)
+  )
 }
 
 export const TaskBoard = ({
@@ -47,12 +74,26 @@ export const TaskBoard = ({
 }: Props) => {
   const sensors = useSensors(useSensor(PointerSensor, ACTIVATION))
   const [activeId, setActiveId] = useState<string | null>(null)
-  const activeTask = tasks.find(({ id }) => id === activeId)
+  const [activeWidth, setActiveWidth] = useState<number | null>(null)
+  const [activeHeight, setActiveHeight] = useState<number | null>(null)
+  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
+  const [pending, setPending] = useState<PendingMove | null>(null)
+  const [committedTasks, setCommittedTasks] = useState<readonly Task[] | null>(null)
+  const originRef = useRef<Task | null>(null)
+  const dropTargetRef = useRef<DropTarget | null>(null)
 
+  const boardTasks = useMemo(() => {
+    if (pending !== null && committedTasks !== null && !isMoveSynced(tasks, pending)) {
+      return committedTasks
+    }
+    return tasks
+  }, [committedTasks, pending, tasks])
+
+  const activeTask = activeId === null ? undefined : boardTasks.find(({ id }) => id === activeId)
   const columns = useMemo(() => board.columns.toSorted(byPosition), [board.columns])
   const byColumn = useMemo(
-    () => Map.groupBy(tasks.toSorted(byPosition), (task) => task.column_id),
-    [tasks],
+    () => Map.groupBy(boardTasks.toSorted(byPosition), (task) => task.column_id),
+    [boardTasks],
   )
   const featuresById = useMemo(
     () => new Map(board.features.map((feature) => [feature.id, feature])),
@@ -63,17 +104,73 @@ export const TaskBoard = ({
     [board.members],
   )
 
-  const endDrag = ({ active, over }: DragEndEvent) => {
+  const startDrag = ({ active }: DragStartEvent) => {
+    const origin = boardTasks.find(({ id }) => id === active.id) ?? null
+    originRef.current = origin
+    dropTargetRef.current = null
+    setPending(null)
+    setCommittedTasks(null)
+    setDropTarget(null)
+    setActiveId(String(active.id))
+    setActiveWidth(active.rect.current.initial?.width ?? null)
+    setActiveHeight(active.rect.current.initial?.height ?? null)
+  }
+
+  const overDrag = ({ active, over }: DragOverEvent) => {
+    if (over === null) return
+    const target = resolveDropTarget(boardTasks, String(active.id), String(over.id))
+    if (target === null) return
+    dropTargetRef.current = target
+    setDropTarget((current) =>
+      current?.columnId === target.columnId && current.index === target.index ? current : target,
+    )
+  }
+
+  const endDrag = ({ over }: DragEndEvent) => {
+    const origin = originRef.current
+    const target = dropTargetRef.current
+    const move =
+      origin === null || over === null || target === null
+        ? null
+        : moveFromTarget(origin, boardTasks, target)
+
     setActiveId(null)
-    const task = tasks.find(({ id }) => id === active.id)
-    if (task === undefined) return
-    const move = resolveDrop(task, over, tasks, byColumn)
-    if (move !== null) onMove?.(task.id, move)
+    setActiveWidth(null)
+    setActiveHeight(null)
+    setDropTarget(null)
+    dropTargetRef.current = null
+    originRef.current = null
+
+    if (origin === null || move === null) {
+      setPending(null)
+      setCommittedTasks(null)
+      return
+    }
+
+    const nextTasks = applyMove(boardTasks, origin.id, move)
+    setCommittedTasks(nextTasks)
+    setPending({ taskId: origin.id, move })
+    onMove?.(origin.id, move, {
+      onError: () => {
+        setPending(null)
+        setCommittedTasks(null)
+      },
+    })
+  }
+
+  const cancelDrag = () => {
+    originRef.current = null
+    dropTargetRef.current = null
+    setPending(null)
+    setCommittedTasks(null)
+    setDropTarget(null)
+    setActiveId(null)
+    setActiveWidth(null)
+    setActiveHeight(null)
   }
 
   const renderTask = (task: Task) => (
     <TaskCard
-      key={task.id}
       task={task}
       features={task.feature_ids.flatMap((id) => featuresById.get(id) ?? [])}
       assignee={task.assignee_id === null ? undefined : membersById.get(task.assignee_id)}
@@ -87,27 +184,39 @@ export const TaskBoard = ({
     <DndContext
       sensors={sensors}
       collisionDetection={detectCollisions}
-      onDragStart={({ active }) => setActiveId(String(active.id))}
-      onDragCancel={() => setActiveId(null)}
+      onDragStart={startDrag}
+      onDragOver={overDrag}
+      onDragCancel={cancelDrag}
       onDragEnd={endDrag}
     >
-      <div className="flex w-full flex-1 items-stretch gap-[0.9rem] overflow-x-auto px-6 pt-4 pb-7">
-        {columns.map((column) => (
-          <BoardColumn
-            key={column.id}
-            column={column}
-            tasks={byColumn.get(column.id) ?? []}
-            renderTask={renderTask}
-            onAddTask={onAddTask && (() => onAddTask(column.id))}
-          />
-        ))}
+      <div className="scrollbar-none min-h-0 flex-1 overflow-x-auto pt-4 pb-7">
+        <div className="flex h-full min-h-0 items-stretch gap-[0.9rem] p-[2px]">
+          {columns.map((column) => (
+            <BoardColumn
+              key={column.id}
+              column={column}
+              tasks={byColumn.get(column.id) ?? []}
+              activeId={activeId}
+              dropIndex={dropTarget?.columnId === column.id ? dropTarget.index : null}
+              dropHeight={activeHeight}
+              renderTask={renderTask}
+              onAddTask={onAddTask && (() => onAddTask(column.id))}
+            />
+          ))}
+        </div>
       </div>
-      <DragOverlay>
+      <DragOverlay dropAnimation={null}>
         {activeTask && (
-          <article className="grid cursor-grabbing gap-[0.35rem] rounded-md border border-border bg-secondary p-[0.7rem] opacity-95 shadow-panel select-none">
-            <TaskNumber task={activeTask} />
-            <h3 className="text-[0.95rem] font-[650] tracking-[-0.015em]">{activeTask.title}</h3>
-          </article>
+          <TaskCardContent
+            task={activeTask}
+            features={activeTask.feature_ids.flatMap((id) => featuresById.get(id) ?? [])}
+            assignee={
+              activeTask.assignee_id === null ? undefined : membersById.get(activeTask.assignee_id)
+            }
+            commitCount={commitCounts.get(activeTask.id) ?? 0}
+            className="cursor-grabbing border-border-strong shadow-panel"
+            style={{ width: activeWidth ?? undefined }}
+          />
         )}
       </DragOverlay>
     </DndContext>

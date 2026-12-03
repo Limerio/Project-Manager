@@ -1,7 +1,7 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { cn } from 'cn'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import type { BoardColumn as Column, Task } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
@@ -11,19 +11,33 @@ import { columnDropId } from '../model/drop-target'
 interface Props {
   column: Column
   tasks: readonly Task[]
+  dropIndex?: number | null
+  dropHeight?: number | null
+  activeId?: string | null
   renderTask: (task: Task) => ReactNode
   onAddTask?: () => void
 }
 
-export const BoardColumn = ({ column, tasks, renderTask, onAddTask }: Props) => {
+export const BoardColumn = ({
+  column,
+  tasks,
+  dropIndex = null,
+  dropHeight = null,
+  activeId = null,
+  renderTask,
+  onAddTask,
+}: Props) => {
   const { setNodeRef, isOver } = useDroppable({ id: columnDropId(column.id) })
+  const restingTasks = activeId === null ? tasks : tasks.filter(({ id }) => id !== activeId)
+  const activeTask = activeId === null ? undefined : tasks.find(({ id }) => id === activeId)
+  const showDrop = dropIndex !== null
 
   return (
     <section
       ref={setNodeRef}
       className={cn(
-        'flex max-h-[calc(100vh-10.5rem)] min-w-0 flex-1 flex-col rounded-md border border-border bg-card transition-colors duration-100',
-        isOver && 'border-brand',
+        'flex max-h-[calc(100vh-10.5rem)] min-w-[240px] flex-1 flex-col rounded-md border border-border bg-card transition-colors duration-100',
+        (isOver || showDrop) && 'border-brand',
       )}
     >
       <header className="flex items-center justify-between px-[0.9rem] pt-[0.85rem] pb-[0.3rem]">
@@ -34,13 +48,24 @@ export const BoardColumn = ({ column, tasks, renderTask, onAddTask }: Props) => 
           {tasks.length}
         </span>
       </header>
-      <div className="grid min-h-[180px] flex-1 content-start gap-2 overflow-y-auto p-2">
+      <div className="scrollbar-none grid min-h-0 flex-1 content-start gap-2.5 overflow-x-hidden overflow-y-auto p-2.5">
         <SortableContext items={tasks.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
-          {tasks.map(renderTask)}
+          {restingTasks.map((task, index) => (
+            <Fragment key={task.id}>
+              {dropIndex === index && <DropSlot height={dropHeight} />}
+              {renderTask(task)}
+            </Fragment>
+          ))}
+          {dropIndex === restingTasks.length && <DropSlot height={dropHeight} />}
+          {activeTask && (
+            <div className="pointer-events-none h-0 overflow-hidden opacity-0">
+              {renderTask(activeTask)}
+            </div>
+          )}
         </SortableContext>
       </div>
       {onAddTask && (
-        <div className="mt-auto shrink-0 border-t border-border p-2">
+        <div className="mt-auto shrink-0 border-t border-border p-2.5">
           <Button variant="outline" className="w-full" onClick={onAddTask}>
             + New task
           </Button>
@@ -49,3 +74,10 @@ export const BoardColumn = ({ column, tasks, renderTask, onAddTask }: Props) => 
     </section>
   )
 }
+
+const DropSlot = ({ height }: { height: number | null }) => (
+  <div
+    className="rounded-md border border-dashed border-brand/50 bg-brand-soft"
+    style={{ height: height ?? 72 }}
+  />
+)

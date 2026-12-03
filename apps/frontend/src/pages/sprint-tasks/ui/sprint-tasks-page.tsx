@@ -81,11 +81,14 @@ export const SprintTasksPage = () => {
             onMove={
               isReadOnly
                 ? undefined
-                : (taskId, { columnId, position }) =>
-                    moveTask.mutate({
-                      params: { path: { project_id: projectId, task_id: taskId } },
-                      body: { column_id: columnId, position },
-                    })
+                : (taskId, { columnId, position }, handlers) =>
+                    moveTask.mutate(
+                      {
+                        params: { path: { project_id: projectId, task_id: taskId } },
+                        body: { column_id: columnId, position },
+                      },
+                      handlers,
+                    )
             }
             onAddTask={
               isReadOnly ? undefined : (columnId) => setDrawer({ kind: 'create', columnId })

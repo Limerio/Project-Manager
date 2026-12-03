@@ -8,8 +8,7 @@ export const useMoveTask = (projectId: string, onError: (error: unknown) => void
   const { queryKey } = projectQueries.board(projectId)
 
   return $api.useMutation('patch', '/api/projects/{project_id}/tasks/{task_id}/move', {
-    onMutate: async ({ params, body }) => {
-      await queryClient.cancelQueries({ queryKey })
+    onMutate: ({ params, body }) => {
       const previous = queryClient.getQueryData<ProjectBoard>(queryKey)
       updateBoard(queryClient, projectId, (board) => ({
         ...board,
@@ -17,6 +16,7 @@ export const useMoveTask = (projectId: string, onError: (error: unknown) => void
           task.id === params.path.task_id ? { ...task, ...body } : task,
         ),
       }))
+      void queryClient.cancelQueries({ queryKey })
       return previous
     },
     onSuccess: (task) => upsertTask(queryClient, projectId, task),

@@ -1,10 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Maximize2, Minimize2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { z } from 'zod'
 
-import { $api, taskQueries } from '@/shared/api'
+import { $api, taskQueries, type TaskMockup } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { FileButton } from '@/shared/ui/file-button'
 import { useAppForm } from '@/shared/ui/form'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { MockupPreview } from './mockup-preview'
 
@@ -79,19 +83,90 @@ export const TaskMockups = ({ projectId, taskId, onError }: Props) => {
         </FileButton>
       </div>
       {mockups.map((mockup) => (
-        <div key={mockup.id} className="grid gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <strong>{mockup.title === '' ? mockup.kind : mockup.title}</strong>
-            <Button
-              variant="outline"
-              onClick={() => remove.mutate({ params: { path: { ...path, mockup_id: mockup.id } } })}
-            >
-              Remove
-            </Button>
-          </div>
-          <MockupPreview projectId={projectId} mockup={mockup} />
-        </div>
+        <MockupCard
+          key={mockup.id}
+          projectId={projectId}
+          mockup={mockup}
+          onRemove={() => remove.mutate({ params: { path: { ...path, mockup_id: mockup.id } } })}
+        />
       ))}
     </div>
   )
 }
+
+interface MockupCardProps {
+  projectId: string
+  mockup: TaskMockup
+  onRemove: () => void
+}
+
+const MockupCard = ({ projectId, mockup, onRemove }: MockupCardProps) => {
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const title = mockup.title === '' ? mockup.kind : mockup.title
+
+  useEffect(() => {
+    if (!isFullscreen) return undefined
+    const exit = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setIsFullscreen(false)
+    }
+    window.addEventListener('keydown', exit, true)
+    return () => window.removeEventListener('keydown', exit, true)
+  }, [isFullscreen])
+
+  return (
+    <>
+      <div className="grid gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <strong>{title}</strong>
+          <div className="flex items-center gap-[0.45rem]">
+            <FullscreenButton isFullscreen={false} onClick={() => setIsFullscreen(true)} />
+            <Button variant="outline" onClick={onRemove}>
+              Remove
+            </Button>
+          </div>
+        </div>
+        <MockupPreview projectId={projectId} mockup={mockup} />
+      </div>
+      {isFullscreen &&
+        createPortal(
+          <div className="fixed inset-0 z-[60] flex flex-col bg-background px-6 pt-5 pb-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <strong>{title}</strong>
+              <FullscreenButton isFullscreen onClick={() => setIsFullscreen(false)} />
+            </div>
+            <div className="flex min-h-0 flex-1 items-center justify-center">
+              <MockupPreview projectId={projectId} mockup={mockup} className="h-full min-h-0" />
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  )
+}
+
+interface FullscreenButtonProps {
+  isFullscreen: boolean
+  onClick: () => void
+}
+
+const FullscreenButton = ({ isFullscreen, onClick }: FullscreenButtonProps) => (
+  <Tooltip>
+    <TooltipTrigger
+      render={
+        <Button
+          variant="outline"
+          className="size-9"
+          aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+          aria-pressed={isFullscreen}
+          onClick={onClick}
+        />
+      }
+    >
+      {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+    </TooltipTrigger>
+    <TooltipContent>{isFullscreen ? 'Exit full screen' : 'Full screen'}</TooltipContent>
+  </Tooltip>
+)

@@ -53,11 +53,14 @@ export const BoardPage = () => {
             board={board}
             tasks={filterTasks(board.tasks, activeSprint.id, filter)}
             commitCounts={countsByTask}
-            onMove={(taskId, { columnId, position }) =>
-              moveTask.mutate({
-                params: { path: { project_id: projectId, task_id: taskId } },
-                body: { column_id: columnId, position },
-              })
+            onMove={(taskId, { columnId, position }, handlers) =>
+              moveTask.mutate(
+                {
+                  params: { path: { project_id: projectId, task_id: taskId } },
+                  body: { column_id: columnId, position },
+                },
+                handlers,
+              )
             }
             onOpenTask={({ id }) => setSelectedId(id)}
           />
