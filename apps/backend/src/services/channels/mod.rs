@@ -80,7 +80,7 @@ pub(crate) async fn claim(db: &PgPool, kind: &str, dedupe_key: &str) -> anyhow::
 
 pub(crate) fn board_url(frontend_origin: &str, project_id: uuid::Uuid) -> String {
     format!(
-        "{}/projects/{}/sprints",
+        "{}/projects/{}",
         frontend_origin.trim_end_matches('/'),
         project_id
     )
