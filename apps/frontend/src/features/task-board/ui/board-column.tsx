@@ -36,7 +36,7 @@ export const BoardColumn = ({
     <section
       ref={setNodeRef}
       className={cn(
-        'flex max-h-[calc(100vh-10.5rem)] min-w-[240px] flex-1 flex-col rounded-md border border-border bg-card transition-colors duration-100',
+        'flex max-h-[calc(100vh-10.5rem)] min-w-0 flex-1 flex-col rounded-md border border-border bg-card transition-colors duration-100',
         (isOver || showDrop) && 'border-brand',
       )}
     >
@@ -48,7 +48,7 @@ export const BoardColumn = ({
           {tasks.length}
         </span>
       </header>
-      <div className="scrollbar-none grid min-h-0 flex-1 content-start gap-2.5 overflow-x-hidden overflow-y-auto p-2.5">
+      <div className="scrollbar-none grid min-h-[180px] flex-1 content-start gap-2 overflow-x-hidden overflow-y-auto p-2">
         <SortableContext items={tasks.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
           {restingTasks.map((task, index) => (
             <Fragment key={task.id}>
@@ -65,7 +65,7 @@ export const BoardColumn = ({
         </SortableContext>
       </div>
       {onAddTask && (
-        <div className="mt-auto shrink-0 border-t border-border p-2.5">
+        <div className="mt-auto shrink-0 border-t border-border p-2">
           <Button variant="outline" className="w-full" onClick={onAddTask}>
             + New task
           </Button>

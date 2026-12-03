@@ -21,7 +21,7 @@ const PRIORITY_COLORS: Partial<Record<TaskPriority, string>> = {
 const MAX_DOTS = 3
 
 const CARD_SURFACE =
-  'grid gap-[0.55rem] rounded-md border border-border bg-secondary px-[0.95rem] py-[0.9rem] select-none'
+  'grid gap-[0.35rem] rounded-md border border-border bg-secondary p-[0.7rem] select-none'
 
 type TaskCardContentProps = ComponentProps<'article'> & {
   task: Task
@@ -51,7 +51,7 @@ export const TaskCardContent = ({
     <article className={cn(CARD_SURFACE, className)} style={style} {...rest}>
       <div className="flex items-center justify-between gap-2">
         <TaskNumber task={task} />
-        <div className="inline-flex items-center gap-[0.45rem]">
+        <div className="inline-flex items-center gap-[0.35rem]">
           <span
             className={cn(
               'text-[0.66rem] font-bold tracking-[0.05em] uppercase',
@@ -84,7 +84,7 @@ export const TaskCardContent = ({
           )}
         </div>
       </div>
-      <h3 className="text-[0.95rem] leading-snug font-[650] tracking-[-0.015em]">
+      <h3 className="text-[0.95rem] font-[650] tracking-[-0.015em]">
         {onOpen ? (
           <button type="button" className="text-left after:absolute after:inset-0" onClick={onOpen}>
             {task.title}
@@ -93,9 +93,9 @@ export const TaskCardContent = ({
           task.title
         )}
       </h3>
-      {goal !== '' && <p className="text-[0.82rem] leading-snug text-muted-foreground">{goal}</p>}
+      {goal !== '' && <p className="text-[0.82rem] text-muted-foreground">{goal}</p>}
       {(commitCount > 0 || criteria.length > 0) && (
-        <div className="inline-flex flex-wrap gap-[0.35rem]">
+        <div className="inline-flex flex-wrap gap-[0.3rem]">
           {commitCount > 0 && <Badge>{pluralize(commitCount, 'commit')}</Badge>}
           {criteria.length > 0 && (
             <Badge>
@@ -104,16 +104,16 @@ export const TaskCardContent = ({
           )}
         </div>
       )}
-      <div className="mt-[0.2rem] flex min-h-[1.5rem] items-center justify-between gap-2">
+      <div className="mt-[0.15rem] flex min-h-[1.4rem] items-center justify-between gap-2">
         <Tooltip>
           <TooltipTrigger
             render={
-              <div className="inline-flex min-w-0 flex-1 items-center gap-[0.4rem] overflow-hidden" />
+              <div className="inline-flex min-w-0 flex-1 items-center gap-[0.35rem] overflow-hidden" />
             }
           >
             {mainFeature && <FeatureChip feature={mainFeature} />}
             {otherFeatures.length > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-[0.25rem]">
+              <span className="inline-flex shrink-0 items-center gap-[0.2rem]">
                 {otherFeatures.slice(0, MAX_DOTS).map(({ id, color }) => (
                   <span
                     key={id}

@@ -189,21 +189,19 @@ export const TaskBoard = ({
       onDragCancel={cancelDrag}
       onDragEnd={endDrag}
     >
-      <div className="scrollbar-none min-h-0 flex-1 overflow-x-auto pt-4 pb-7">
-        <div className="flex h-full min-h-0 items-stretch gap-[0.9rem] p-[2px]">
-          {columns.map((column) => (
-            <BoardColumn
-              key={column.id}
-              column={column}
-              tasks={byColumn.get(column.id) ?? []}
-              activeId={activeId}
-              dropIndex={dropTarget?.columnId === column.id ? dropTarget.index : null}
-              dropHeight={activeHeight}
-              renderTask={renderTask}
-              onAddTask={onAddTask && (() => onAddTask(column.id))}
-            />
-          ))}
-        </div>
+      <div className="scrollbar-none flex w-full min-h-0 flex-1 items-stretch gap-[0.9rem] overflow-x-auto px-6 pt-4 pb-7">
+        {columns.map((column) => (
+          <BoardColumn
+            key={column.id}
+            column={column}
+            tasks={byColumn.get(column.id) ?? []}
+            activeId={activeId}
+            dropIndex={dropTarget?.columnId === column.id ? dropTarget.index : null}
+            dropHeight={activeHeight}
+            renderTask={renderTask}
+            onAddTask={onAddTask && (() => onAddTask(column.id))}
+          />
+        ))}
       </div>
       <DragOverlay dropAnimation={null}>
         {activeTask && (
