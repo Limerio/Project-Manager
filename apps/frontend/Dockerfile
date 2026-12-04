@@ -11,7 +11,7 @@ COPY apps/frontend apps/frontend
 COPY packages packages
 RUN pnpm --filter "@project-manager/frontend" run build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.31-alpine
 COPY apps/frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/apps/frontend/dist /usr/share/nginx/html
 EXPOSE 80
