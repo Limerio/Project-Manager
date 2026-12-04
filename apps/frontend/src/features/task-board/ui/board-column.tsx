@@ -40,11 +40,14 @@ export const BoardColumn = ({
         (isOver || showDrop) && 'border-brand',
       )}
     >
-      <header className="flex items-center justify-between px-[0.9rem] pt-[0.85rem] pb-[0.3rem]">
-        <h2 className="text-[0.72rem] tracking-[0.1em] text-muted-foreground uppercase">
+      <header className="flex items-center justify-between gap-2 px-[0.9rem] pt-[0.85rem] pb-[0.3rem]">
+        <h2
+          title={column.name}
+          className="min-w-0 truncate text-[0.72rem] tracking-[0.1em] text-muted-foreground uppercase"
+        >
           {column.name}
         </h2>
-        <span className="min-w-[1.3rem] rounded-md bg-secondary px-[0.35rem] py-[0.08rem] text-center font-mono text-[0.72rem] font-bold text-muted-foreground">
+        <span className="min-w-[1.3rem] shrink-0 rounded-md bg-secondary px-[0.35rem] py-[0.08rem] text-center font-mono text-[0.72rem] font-bold text-muted-foreground">
           {tasks.length}
         </span>
       </header>
