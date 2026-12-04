@@ -4,16 +4,28 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      patch-updates:
+        update-types:
+          - patch
 
   - package-ecosystem: cargo
     directory: /
     schedule:
       interval: weekly
+    groups:
+      patch-updates:
+        update-types:
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      patch-updates:
+        update-types:
+          - patch
 
   - package-ecosystem: docker
     directories:
@@ -22,13 +34,25 @@ updates:
       - /k8s/base
     schedule:
       interval: weekly
+    groups:
+      patch-updates:
+        update-types:
+          - patch
 
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    groups:
+      patch-updates:
+        update-types:
+          - patch
 
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:
       interval: weekly
+    groups:
+      patch-updates:
+        update-types:
+          - patch
