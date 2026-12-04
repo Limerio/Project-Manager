@@ -36,7 +36,7 @@ export const BoardColumn = ({
     <section
       ref={setNodeRef}
       className={cn(
-        'flex max-h-[calc(100vh-10.5rem)] min-w-[15rem] flex-[1_0_15rem] flex-col rounded-md border border-border bg-card transition-colors duration-100',
+        'flex max-h-[calc(100dvh-10.5rem)] w-[min(20rem,calc(100vw-3rem))] shrink-0 snap-start flex-col rounded-md border border-border bg-card transition-colors duration-100 md:w-auto md:min-w-0 md:flex-1 md:shrink',
         (isOver || showDrop) && 'border-brand',
       )}
     >
